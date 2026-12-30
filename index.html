@@ -109,11 +109,10 @@ pre.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:
 
 <style>.pt td,.pt th{padding:6px 6px}.pt td.m{padding:2px}.pay{width:44px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:700}.pay.y{background:#209869;color:#fff;border-color:#209869}.pay.n{color:var(--acc)}.pay:disabled{cursor:default}.pt select,.pt input{min-height:38px;font-size:15px}.pt .nm{min-width:150px;white-space:normal}.pt tfoot td{font-weight:700}.yr{display:flex;align-items:center;gap:8px}</style>
 <section id="v-cotas" hidden>
-<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Participantes e pagamentos</h2><div class="yr"><button class="btn" id="yp" type="button" aria-label="Ano anterior">‹</button><b class="num" id="yl" style="font-size:24px"></b><button class="btn" id="yn" type="button" aria-label="Próximo ano">›</button></div></div>
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Participantes e pagamentos</h2><a class="btn" href="#lista" style="display:inline-flex;align-items:center;text-decoration:none">Incluir ou remover participantes</a></div>
 <div class="kp" id="pk" style="margin-bottom:18px"></div>
 <div class="card scroll"><table class="pt" id="pt"></table></div>
-<form class="card row" id="af" style="margin-top:16px" hidden><b>Novo participante</b><input id="aN" placeholder="Nome" required style="flex:1 1 200px"><input id="aI" type="month" aria-label="Início"><button class="btn p" type="submit">Adicionar</button></form>
-<p class="muted">Toque num mês para marcar a cota como paga. Meses fora do período do participante ficam em branco.</p>
+<p class="muted">Esta lista vem da aba Cotas do bolão: quem for incluído, removido ou tiver as cotas alteradas lá aparece aqui na hora. Toque em ✅ / ⚠️ para registrar o pagamento; a data é anotada sozinha.</p>
 </section>
 
 <style>.est{display:grid;gap:20px}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:600}.seg button.on{background:#209869;color:#fff;border-color:#209869}
@@ -242,15 +241,16 @@ function render(){
   const ids=Object.keys(B).sort((a,b)=>String(B[a].nome).localeCompare(String(B[b].nome)));
   if(!cur||!B[cur])cur=ids[0]||null;
   $('sel').innerHTML=ids.map(i=>`<option value="${esc(i)}"${i===cur?' selected':''}>${esc(B[i].nome)}</option>`).join('')||'<option>Nenhum bolão</option>';
-  $('nb').hidden=!edit||!db;$('af').hidden=!edit||!cur;
+  $('nb').hidden=!edit||!db;
   for(const el of document.querySelectorAll('#cf input,#cf button,#dz input,#sug,#sdz,#sb input,#sC,#sL'))el.disabled=!edit||!cur;
   rEstudo();const b=bo();if(!b){$('kp').innerHTML='<p>Nenhum bolão ainda.</p>';$('gl').innerHTML='';return}
   rResumo(b);rJogos(b);rSorteio(b);rLista(b);rRes(b);rCotas(b);
 }
+function cstats(b){const cs=cotistas(),sold=cs.reduce((s,[,c])=>s+(+c.cotas||0),0),paid=cs.filter(([,c])=>c.pago).reduce((s,[,c])=>s+(+c.cotas||0),0),cap=(+b.cotas||0)-(b.adminGratis?1:0);return{cs,sold,paid,pend:sold-paid,cap,free:cap-sold,pessoas:cs.length,pagantes:cs.filter(([,c])=>c.pago).length}}
 function rResumo(b){
-  const ps=parts(),act=ps.filter(([,p])=>active(p,thisKey)),paid=act.filter(([,p])=>p.pagamentos?.[thisKey]).length,t=tally(b),cv=cotaPag(b);
+  const st=cstats(b),t=tally(b),cv=cotaPag(b);
   const best=t?(t[6]?'Sena!':t[5]?`${t[5]} quina(s)`:t[4]?`${t[4]} quadra(s)`:t[3]?`${t[3]} terno(s)`:'Sem prêmio'):'—';
-  $('kp').innerHTML=[[brl(cv),'valor de cada cota'+(b.adminGratis?' (admin isento)':'')],[brl(W.length*b.preco),`custo do bolão · ${W.length} jogos de ${brl(b.preco)}`],[`${act.length} / ${b.cotas}`,'participantes ativos / cotas'],[`${paid} de ${act.length}`,`pagos em ${MES[now.getMonth()]}/${now.getFullYear()}`,act.length>paid],[brl((act.length-paid)*cv),'a receber este mês',act.length>paid],[esc(best),b.concurso?`concurso ${esc(b.concurso)}`:'último resultado']]
+  $('kp').innerHTML=[[brl(cv),'valor de cada cota'+(b.adminGratis?' (admin isento)':'')],[brl(W.length*b.preco),`custo do bolão · ${W.length} jogos de ${brl(b.preco)}`],[`${st.sold} / ${st.cap}`,`cotas reservadas · ${st.pessoas} participante(s)${b.adminGratis?' (+1 do ADM)':''}`],[`${st.paid} de ${st.sold}`,'cotas pagas',st.pend>0],[brl(st.paid*cv),'recebido'],[brl(st.pend*cv),`falta receber · ${st.pend} cota(s)`,st.pend>0],[st.free<0?`${-st.free} a mais`:String(st.free),st.free<0?'cotas além do limite':'cotas livres',st.free<0],[esc(best),b.concurso?`concurso ${esc(b.concurso)}`:'último resultado']]
     .map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
   if(document.activeElement?.closest('#cf'))return;
   $('cNome').value=b.nome||'';$('cCotas').value=b.cotas||'';$('cPreco').value=b.preco??'';$('cAdm').checked=!!b.adminGratis;
@@ -272,14 +272,13 @@ function rRes(b){
   $('rk').innerHTML=[[brl(tot),'prêmio total'],[brl(rat),`por cota (${b.cotas} cotas)`],[brl(liq),'líquido por cota',liq<0]].map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
 }
 function rCotas(b){
-  $('yl').textContent=year;const ps=parts(),cv=cotaPag(b),keys=MES.map((_,i)=>`${year}-${pad(i+1)}`);
-  const head=`<thead><tr><th>Cód.</th><th class="nm">Nome</th><th>Situação</th><th>Início</th><th>Saída</th>${MES.map(m=>`<th>${m}</th>`).join('')}</tr></thead>`;
-  const body=ps.map(([id,p])=>`<tr data-id="${esc(id)}"><td>${esc(p.codigo)}</td><td class="nm">${esc(p.nome)}</td><td><select data-f="status" ${edit?'':'disabled'} aria-label="Situação"><option value="ativo">Ativo</option><option value="desligado"${p.status==='desligado'?' selected':''}>Desligado</option></select></td><td><input type="month" data-f="inicio" value="${esc(p.inicio||'')}" ${edit?'':'disabled'} aria-label="Início"></td><td><input type="month" data-f="saida" value="${esc(p.saida||'')}" ${edit?'':'disabled'} aria-label="Saída"></td>${keys.map((k,i)=>{if(!active(p,k)&&!p.pagamentos?.[k])return'<td class="m"></td>';const y=!!p.pagamentos?.[k];const late=!y&&k<=thisKey;return`<td class="m"><button class="pay${y?' y':late?' n':''}" data-k="${k}" ${edit?'':'disabled'} aria-label="${MES[i]} ${y?'pago':'pendente'}">${y?'✓':late?'!':'·'}</button></td>`}).join('')}</tr>`).join('');
-  const foot=`<tfoot><tr><td></td><td class="nm">Pagos</td><td></td><td></td><td></td>${keys.map(k=>{const a=ps.filter(([,p])=>active(p,k)).length,y=ps.filter(([,p])=>p.pagamentos?.[k]).length;return`<td>${a||y?`${y}/${a}`:''}</td>`}).join('')}</tr></tfoot>`;
-  $('pt').innerHTML=head+(body?`<tbody>${body}</tbody>`:'<tbody><tr><td colspan="17" class="muted">Nenhum participante neste bolão.</td></tr></tbody>')+foot;
-  const allY=keys.reduce((s,k)=>s+ps.filter(([,p])=>p.pagamentos?.[k]).length,0);
-  const pend=keys.filter(k=>k<=thisKey).reduce((s,k)=>s+ps.filter(([,p])=>active(p,k)&&!p.pagamentos?.[k]).length,0);
-  $('pk').innerHTML=[[brl(allY*cv),`arrecadado em ${year}`],[String(pend),'cotas atrasadas até hoje',pend>0],[brl(pend*cv),'valor em atraso',pend>0]].map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
+  const st=cstats(b),cv=cotaPag(b),dt=x=>x?new Date(x).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+new Date(x).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'';
+  const head='<thead><tr><th>Nº</th><th class="nm">Nome</th><th>Cotas</th><th>Valor</th><th>Pagamento</th><th>Pago em</th></tr></thead>';
+  const adm=b.adminGratis?`<tr><td>—</td><td class="nm">ADM (cota gratuita)</td><td>1</td><td>${brl(0)}</td><td>isenta</td><td></td></tr>`:'';
+  const body=st.cs.map(([id,c],i)=>`<tr data-id="${esc(id)}"><td>${i+1}</td><td class="nm">${esc(c.nome)}</td><td>${+c.cotas||0}</td><td>${brl((+c.cotas||0)*cv)}</td><td><button class="pay${c.pago?' y':' n'}" data-a="pg" ${edit?'':'disabled'} aria-label="${c.pago?'Pago':'Pendente'}">${c.pago?'✅':'⚠️'}</button></td><td>${c.pago?esc(dt(c.pagoEm)):''}</td></tr>`).join('');
+  const foot=`<tfoot><tr><td></td><td class="nm">Total</td><td>${st.sold}</td><td>${brl(st.sold*cv)}</td><td>${st.paid} pagas</td><td></td></tr></tfoot>`;
+  $('pt').innerHTML=head+(body?`<tbody>${body}${adm}</tbody>`:'<tbody><tr><td colspan="6" class="muted">Nenhum participante ainda. Inclua na aba Cotas do bolão.</td></tr></tbody>')+(body?foot:'');
+  $('pk').innerHTML=[[String(st.pessoas),`participante(s) · ${st.pagantes} já pagaram`],[`${st.paid} / ${st.sold}`,'cotas pagas / reservadas',st.pend>0],[brl(st.paid*cv),'recebido'],[brl(st.pend*cv),'falta receber',st.pend>0]].map(([v,s2,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s2}</span></div>`).join('');
 }
 
 /* ---------- Estudo ---------- */
@@ -384,7 +383,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();if(!db||!cur)retu
   const b=bo(),cap=(+b.cotas||0)-(b.adminGratis?1:0),sold=cotistas().reduce((s,[,c])=>s+(+c.cotas||0),0);
   try{await db.collection('cotistas').add({bolao:cur,nome:n,cotas:q,pago:$('lP').checked,criado:Date.now()});$('lN').value='';$('lQ').value=1;$('lP').checked=false;$('lm').textContent=sold+q>cap?`${n} adicionado, mas o bolão passou do limite de ${cap} cotas.`:`${n} adicionado.`;$('lN').focus()}catch(err){$('lm').textContent='Não foi possível adicionar.'}});
 $('cl').addEventListener('click',e=>{const bt=e.target.closest('button[data-a]');if(!bt||!edit)return;const id=bt.closest('.ct').dataset.id,c=L[id];if(!c)return;const a=bt.dataset.a;
-  if(a==='pg')saveC(id,{pago:!c.pago});else if(a==='p')saveC(id,{cotas:(+c.cotas||0)+1});else if(a==='m'){if((+c.cotas||0)>1)saveC(id,{cotas:c.cotas-1})}
+  if(a==='pg')saveC(id,c.pago?{pago:false,pagoEm:null}:{pago:true,pagoEm:Date.now()});else if(a==='p')saveC(id,{cotas:(+c.cotas||0)+1});else if(a==='m'){if((+c.cotas||0)>1)saveC(id,{cotas:c.cotas-1})}
   else if(a==='rm'){if(rmArm===id){rmArm=null;db.doc('cotistas/'+id).delete().then(()=>msg('Participante removido.'),()=>msg('Não foi possível remover.'))}else{rmArm=id;rLista(bo());setTimeout(()=>{if(rmArm===id){rmArm=null;rLista(bo())}},4000)}}});
 $('ans').addEventListener('click',()=>save('boloes/'+cur,{anuncio:$('an').value}));
 $('an').addEventListener('input',()=>{const b=bo();if(!b)return;const t=msgText({...b,anuncio:$('an').value});$('mp').textContent=t;$('mw').href='https://wa.me/?text='+encodeURIComponent(t)});
@@ -428,12 +427,7 @@ $('sb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.
 let clrArm=false;$('sL').addEventListener('click',async()=>{if(!clrArm){clrArm=true;$('sL').textContent='Confirmar limpeza?';setTimeout(()=>{clrArm=false;$('sL').textContent='Limpar sorteio'},4000);return}
   clrArm=false;$('sL').textContent='Limpar sorteio';[...$('sb').children].forEach(el=>{el.value='';el.className=''});$('sC').value='';if(await save('boloes/'+cur,{resultado:[],concurso:''}))$('sm').textContent='Sorteio limpo.'});
 $('rt').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save('boloes/'+cur,{premios:{[k]:Math.max(0,+e.target.value||0)}})});
-$('pt').addEventListener('click',e=>{const bt=e.target.closest('.pay');if(!bt||!edit)return;const id=bt.closest('tr').dataset.id,k=bt.dataset.k,y=!P[id]?.pagamentos?.[k];save('participantes/'+id,{pagamentos:{[k]:y}})});
-$('pt').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('tr').dataset.id;save('participantes/'+id,{[f]:e.target.value})});
-$('yp').addEventListener('click',()=>{year--;rCotas(bo())});$('yn').addEventListener('click',()=>{year++;rCotas(bo())});
-$('af').addEventListener('submit',async e=>{e.preventDefault();if(!db||!cur)return;const n=$('aN').value.trim();if(!n)return;
-  const cod=Math.max(0,...Object.values(P).filter(p=>p.bolao===cur).map(p=>+p.codigo||0))+1;
-  try{await db.collection('participantes').add({bolao:cur,codigo:cod,nome:n,status:'ativo',inicio:$('aI').value||thisKey,saida:'',pagamentos:{}});$('aN').value='';msg('Participante adicionado.')}catch(err){msg('Não foi possível adicionar.')}});
+$('pt').addEventListener('click',e=>{const bt=e.target.closest('button[data-a="pg"]');if(!bt||!edit)return;const id=bt.closest('tr').dataset.id,c=L[id];if(!c)return;saveC(id,c.pago?{pago:false,pagoEm:null}:{pago:true,pagoEm:Date.now()})});
 $('nb').addEventListener('click',async()=>{if(!db)return;const id='b'+Date.now().toString(36);
   try{await db.doc('boloes/'+id).set({nome:'Novo bolão',cotas:20,preco:6,adminGratis:true,dezenas:[],resultado:[],concurso:'',premios:{}});cur=id;location.hash='#jogos';msg('Bolão criado: escolha as 25 dezenas.')}catch(e){msg('Não foi possível criar o bolão.')}});
 window.addEventListener('hashchange',route);route();render();
@@ -449,8 +443,7 @@ window.addEventListener('hashchange',route);route();render();
   let bF=false,pF=false;
   db.collection('boloes').onSnapshot(s=>{B={};for(const x of s.docs)B[x.id]=x.data();if(!s.metadata.fromCache&&!bF){bF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar os bolões.')});
   db.doc('historico/megasena').onSnapshot(x=>{H=x.exists?decodeH(x.data().txt):[];if(!x.metadata.fromCache)hLoaded=true;rEstudo()},e=>{hLoaded=true;rEstudo()});
-  db.collection('cotistas').onSnapshot(s=>{L={};for(const x of s.docs)L[x.id]=x.data();const b=bo();if(b)rLista(b)},e=>msg('Erro ao carregar as cotas.'));
-  db.collection('participantes').onSnapshot(s=>{P={};for(const x of s.docs)P[x.id]=x.data();if(!s.metadata.fromCache&&!pF){pF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar os participantes.')});
+  db.collection('cotistas').onSnapshot(s=>{L={};for(const x of s.docs)L[x.id]=x.data();if(!s.metadata.fromCache&&!pF){pF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar as cotas.')});
 })();
 }
 </script>
