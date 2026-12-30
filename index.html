@@ -34,6 +34,15 @@ input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);borde
 .top select{background:#fff;color:#10231a;border:0;font-weight:600;min-width:220px}.top .btn{border-color:#fff;color:#fff}
 .tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}.tabs a{flex:none;padding:12px 18px;color:#e3f6ec;text-decoration:none;font-weight:600;border-radius:10px 10px 0 0}.tabs a.on{background:var(--bg);color:var(--ink)}
 #st{margin:8px 0 0;color:#e3f6ec;font-size:14px;min-height:1.4em}</style>
+<style>#nbd{position:fixed;inset:0;z-index:60;background:#0008;display:none;place-items:center;padding:16px}#nbd.on{display:grid}#nbd form{width:min(100%,420px);background:var(--paper);color:var(--ink);border-radius:16px;padding:22px;display:grid;gap:12px}#nbd h3{margin:0}#nbd label{display:flex;gap:10px;align-items:center}#nbd label input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:#209869}#nbd input[type=text]{width:100%}</style>
+<div id="nbd" role="dialog" aria-modal="true" aria-label="Novo bolão"><form id="nbf"><h3>Criar novo bolão</h3>
+<p class="muted" style="margin:0">O bolão que está aberto agora continua salvo; depois é só escolher qual ver na lista do topo.</p>
+<input id="nbN" type="text" placeholder="Nome do novo bolão (ex.: Bolão Mega 3005)" required>
+<label><input type="checkbox" id="nbD" checked> Usar as mesmas 25 dezenas do bolão atual</label>
+<label><input type="checkbox" id="nbA" checked> Copiar o texto da mensagem para o grupo</label>
+<label><input type="checkbox" id="nbC" checked> Mesmas cotas, preço e cota grátis do ADM</label>
+<p class="muted" style="margin:0">Os participantes não são copiados: o novo bolão começa com a lista de cotas vazia.</p>
+<div class="row"><button class="btn p" type="submit">Criar bolão</button><button class="btn" id="nbX" type="button">Cancelar</button></div></form></div>
 <header class="band top"><div class="wrap"><div class="hd"><h1>Gestor de Bolões da Mega-Sena</h1>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="sel" aria-label="Bolão"></select><button class="btn" id="nb" type="button" hidden>Novo bolão</button></div></div>
 <p id="st">Carregando dados…</p>
@@ -239,7 +248,7 @@ function route(){const h=(location.hash||'#resumo').slice(1);const v=TABS.includ
 
 function render(){
   const ids=Object.keys(B).sort((a,b)=>String(B[a].nome).localeCompare(String(B[b].nome)));
-  if(!cur||!B[cur])cur=ids[0]||null;
+  if(!cur||!B[cur]){let sv=null;try{sv=localStorage.getItem('bolaoAtual')}catch(e){}cur=B[sv]?sv:(B['familia-nogueira']?'familia-nogueira':ids[0])||null}
   $('sel').innerHTML=ids.map(i=>`<option value="${esc(i)}"${i===cur?' selected':''}>${esc(B[i].nome)}</option>`).join('')||'<option>Nenhum bolão</option>';
   $('nb').hidden=!edit||!db;
   for(const el of document.querySelectorAll('#cf input,#cf button,#dz input,#sug,#sdz,#sb input,#sC,#sL'))el.disabled=!edit||!cur;
@@ -392,7 +401,7 @@ $('mc').addEventListener('click',()=>navigator.clipboard.writeText($('mp').textC
 async function save(path,data){if(!db){msg('Sem conexão com o banco: alteração não salva.');return false}
   try{await db.doc(path).update(data);msg('Salvo.');return true}catch(e){if(e?.code==='invalid_argument'){edit=false;render();msg('Você só tem acesso de leitura a este bolão.')}else msg('Não foi possível salvar agora. Tente de novo.');return false}}
 
-$('sel').addEventListener('change',e=>{cur=e.target.value;render()});
+$('sel').addEventListener('change',e=>{cur=e.target.value;try{localStorage.setItem('bolaoAtual',cur)}catch(x){}render();msg(`Mostrando “${B[cur]?.nome||''}”. Os outros bolões continuam salvos nesta lista.`)});
 $('cf').addEventListener('submit',e=>{e.preventDefault();save('boloes/'+cur,{nome:$('cNome').value.trim()||'Bolão',cotas:Math.max(2,+$('cCotas').value||2),preco:Math.max(0,+$('cPreco').value||0),adminGratis:$('cAdm').checked})});
 $('sug').addEventListener('click',()=>{const out=[];for(let f=0;f<5;f++){const band=Array.from({length:12},(_,i)=>f*12+i+1);for(let k=0;k<5;k++){const u=new Uint32Array(1);crypto.getRandomValues(u);out.push(band.splice(u[0]%band.length,1)[0])}}out.sort((a,b)=>a-b);[...$('dz').children].forEach((el,i)=>{el.value=pad(out[i]);el.className=''});$('dzm').textContent='Sugestão pronta: confira e clique em Salvar dezenas.'});
 $('sdz').addEventListener('click',()=>{const els=[...$('dz').children],v=els.map(el=>parseInt(el.value,10));let ok=true;const seen=new Set();
@@ -428,8 +437,12 @@ let clrArm=false;$('sL').addEventListener('click',async()=>{if(!clrArm){clrArm=t
   clrArm=false;$('sL').textContent='Limpar sorteio';[...$('sb').children].forEach(el=>{el.value='';el.className=''});$('sC').value='';if(await save('boloes/'+cur,{resultado:[],concurso:''}))$('sm').textContent='Sorteio limpo.'});
 $('rt').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save('boloes/'+cur,{premios:{[k]:Math.max(0,+e.target.value||0)}})});
 $('pt').addEventListener('click',e=>{const bt=e.target.closest('button[data-a="pg"]');if(!bt||!edit)return;const id=bt.closest('tr').dataset.id,c=L[id];if(!c)return;saveC(id,c.pago?{pago:false,pagoEm:null}:{pago:true,pagoEm:Date.now()})});
-$('nb').addEventListener('click',async()=>{if(!db)return;const id='b'+Date.now().toString(36);
-  try{await db.doc('boloes/'+id).set({nome:'Novo bolão',cotas:20,preco:6,adminGratis:true,dezenas:[],resultado:[],concurso:'',premios:{}});cur=id;location.hash='#jogos';msg('Bolão criado: escolha as 25 dezenas.')}catch(e){msg('Não foi possível criar o bolão.')}});
+$('nb').addEventListener('click',()=>{if(!db)return;const b=bo();$('nbN').value='';$('nbD').checked=$('nbA').checked=$('nbC').checked=!!b;$('nbd').classList.add('on');$('nbN').focus()});
+$('nbX').addEventListener('click',()=>$('nbd').classList.remove('on'));
+$('nbf').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;const b=bo()||{},nome=$('nbN').value.trim()||'Novo bolão',id='b'+Date.now().toString(36),ant=b.nome;
+  const d={nome,cotas:$('nbC').checked?(b.cotas||20):20,preco:$('nbC').checked?(b.preco??6):6,adminGratis:$('nbC').checked?!!b.adminGratis:true,dezenas:$('nbD').checked&&Array.isArray(b.dezenas)?b.dezenas.slice():[],resultado:[],concurso:'',premios:{}};
+  if($('nbA').checked&&b.anuncio)d.anuncio=b.anuncio;
+  try{await db.doc('boloes/'+id).set(d);$('nbd').classList.remove('on');cur=id;try{localStorage.setItem('bolaoAtual',id)}catch(x){}location.hash=d.dezenas.length===25?'#lista':'#jogos';render();msg(`“${nome}” criado.${ant?` “${ant}” continua salvo: escolha-o na lista do topo quando quiser.`:''}`)}catch(err){msg('Não foi possível criar o bolão.')}});
 window.addEventListener('hashchange',route);route();render();
 
 (async()=>{
