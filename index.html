@@ -46,7 +46,7 @@ input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);borde
 <header class="band top"><div class="wrap"><div class="hd"><h1>Gestor de Bolões da Mega-Sena</h1>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><select id="sel" aria-label="Bolão"></select><button class="btn" id="nb" type="button" hidden>Novo bolão</button></div></div>
 <p id="st">Carregando dados…</p>
-<nav class="tabs" id="tabs"><a href="#resumo">Resumo</a><a href="#jogos">Dezenas e jogos</a><a href="#sorteio">Números sorteados</a><a href="#lista">Cotas do bolão</a><a href="#resultado">Resultado e rateio</a><a href="#cotas">Participantes e pagamentos</a><a href="#estudo">Estudo</a></nav></div></header>
+<nav class="tabs" id="tabs"><a href="#resumo">Resumo</a><a href="#jogos">Dezenas e jogos</a><a href="#sorteio">Números sorteados</a><a href="#lista">Cotas do bolão</a><a href="#comprovantes">Comprovantes</a><a href="#resultado">Resultado e rateio</a><a href="#cotas">Participantes e pagamentos</a><a href="#estudo">Estudo</a></nav></div></header>
 
 <style>.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.k{border-top:3px solid #209869;padding-top:6px}.k b{display:block;font:800 clamp(28px,3.6vw,40px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}.k span{font-size:14px;color:var(--mute)}.k.al{border-color:var(--acc)}
 .cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}.cfg label{display:grid;gap:4px;font-weight:600;font-size:15px}.chk{display:flex!important;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;min-height:0;accent-color:#209869}</style>
@@ -123,6 +123,39 @@ pre.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:
 <div class="card scroll"><table class="pt" id="pt"></table></div>
 <p class="muted">Esta lista vem da aba Cotas do bolão: quem for incluído, removido ou tiver as cotas alteradas lá aparece aqui na hora. Toque em ✅ / ⚠️ para registrar o pagamento; a data é anotada sozinha.</p>
 </section>
+
+<style>.cpw{display:grid;gap:18px}.cpc{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start}@media(max-width:560px){.cpc{grid-template-columns:96px minmax(0,1fr)}}
+.cpi{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:#6b4a2a;border:0;padding:0;display:block}.cpi img{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.cpl{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}.cpl li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 8px;border-radius:8px;background:var(--ball)}.cpl li.pe{background:color-mix(in srgb,var(--acc) 14%,var(--paper))}
+.cpl .gn{font:700 17px "Barlow Condensed",sans-serif;letter-spacing:.5px}.cpl .ld{font-size:13px;color:var(--mute)}.cpl .ld b{color:var(--acc)}.cpl button{min-height:36px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--paper);font-weight:600}
+.cpa{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.cpa input{width:120px}.fl{font-size:15px}.fl b{color:var(--acc)}
+#lbx{position:fixed;inset:0;z-index:70;background:#000d;display:none;place-items:center;padding:12px}#lbx.on{display:grid}#lbx img{max-width:100%;max-height:92vh;border-radius:8px}
+#rpv{position:fixed;inset:0;z-index:80;background:#e9eee9;overflow:auto;display:none}#rpv.on{display:block}.rpb{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px max(4vw,12px);background:#11633f;color:#fff}.rpb .btn{border-color:#fff;color:#fff}
+#rep{max-width:820px;margin:16px auto;background:#fff;color:#13261a;padding:28px;font:10.5pt/1.45 Barlow,system-ui,sans-serif;border-radius:6px;box-shadow:0 4px 20px #0002;color-scheme:light}
+#rep h1{font:800 26pt/1.1 "Barlow Condensed",sans-serif;color:#08461a;margin:12px 0 4px}#rep h2{font:700 16pt "Barlow Condensed",sans-serif;color:#08461a;border-bottom:2px solid #08461a;padding-bottom:2px;margin:0 0 10px}
+#rep .pg{break-after:page;page-break-after:always;margin-bottom:28px}#rep .capa{text-align:center}#rep .capa img{width:68%;border-radius:10px}
+#rep .sub{color:#3d5a45;font-size:12pt}#rep .meta{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0}#rep .meta div{border:1.5px solid #08461a;border-radius:8px;padding:4px 10px}
+#rep .av{display:flex;gap:10px;background:#fff1ed;border:3px solid #d93a1e;border-radius:10px;padding:10px 14px;margin:14px 0;text-align:left;color:#5a1408;font-size:11pt}#rep .av b{font-size:13pt;color:#b3260e}#rep .av i{font-style:normal;font-size:24pt;line-height:1;flex:none}#rep .av>div{flex:1}
+#rep .an{background:#f3f8f4;border-radius:10px;padding:10px 14px}#rep table{width:100%;border-collapse:collapse}#rep th,#rep td{padding:4px 7px;border-bottom:1px solid #d5e2d8;text-align:left}#rep th{background:#08461a;color:#fff}#rep tr.adm td{background:#eef6f0}
+#rep .bx{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0}#rep .bx div{background:#f3f8f4;border-radius:8px;padding:6px 10px}#rep .bx b{display:block;font-size:13pt}
+#rep .bl{display:inline-flex;width:30px;height:30px;border-radius:50%;background:#08461a;color:#fff;align-items:center;justify-content:center;font-weight:700;margin:2px;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+#rep .jg{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 8px;font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}#rep .j{display:flex;gap:6px;padding:1px 4px;border-radius:3px}#rep .j i{color:#7a8f80;font-style:normal}#rep .j em{margin-left:auto;font-style:normal;font-size:7.5pt}#rep .j.ok{background:#eaf6ed}#rep .j.pe{color:#8a8a8a}
+#rep .st{padding:7px 12px;border-radius:8px;margin:8px 0;font-weight:600}#rep .st.ok{background:#e2f5e6}#rep .st.pe{background:#fff6dc;color:#6b4d00}
+#rep .rg{display:grid;grid-template-columns:1fr 1fr;gap:14px}#rep .rc{break-inside:avoid;page-break-inside:avoid}#rep .ph{position:relative;overflow:hidden;border-radius:8px;height:105mm;background:#6b4a2a}#rep .ph img{width:100%;height:100%;object-fit:cover}
+#rep .wm{position:absolute;left:0;right:0;bottom:0;text-align:center;background:#b3260ee0;color:#fff;font-weight:700;font-size:8pt;padding:3px 0;white-space:nowrap}#rep small{color:#55705d}#rep .ft{font-size:9pt;color:#55705d}
+#rep *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+@media print{@page{size:A4;margin:12mm}body>*:not(#rpv){display:none!important}html,body{background:#fff!important;overflow:visible!important;height:auto!important}#rpv{position:static;display:block!important;overflow:visible;background:#fff}.rpb{display:none!important}#rep{box-shadow:none;margin:0;padding:0;max-width:none;border-radius:0}}</style>
+<section id="v-comprovantes" hidden><div class="cpw">
+<div class="card"><h3>Comprovantes e relatório de entrega</h3>
+<p class="muted">Fotografe cada bilhete da lotérica e adicione aqui. O app lê os números da foto e confere com os jogos do bolão. O que ele não conseguir ler fica marcado com ⚠️ para você confirmar olhando a foto. No fim, gere o relatório para salvar em PDF e mandar no grupo.</p>
+<div class="cfg" id="cpf"><label>Concurso nº<input id="cpC" type="number" inputmode="numeric"></label><label>Data do sorteio<input id="cpD" type="text" placeholder="01/01/2027"></label><label>Lotérica (opcional)<input id="cpL" type="text" placeholder="nº ou nome da lotérica"></label></div>
+<div class="row" style="margin-top:14px"><label class="btn p" id="cpAdd" style="display:inline-flex;align-items:center">📷 Adicionar fotos dos comprovantes<input id="cpF" type="file" accept="image/*" multiple hidden></label><button class="btn" id="cpR" type="button">📄 Gerar relatório</button></div>
+<p id="cpm" class="muted" aria-live="polite" style="margin:10px 0 0"></p>
+<div class="kp" id="cpk" style="margin-top:16px"></div><p id="cpx" class="fl"></p></div>
+<div id="cpList" class="cpw"></div>
+</div></section>
+<div id="lbx" role="dialog" aria-label="Foto do comprovante"><img alt="Foto do comprovante"></div>
+<div id="rpv" role="dialog" aria-label="Relatório de entrega"><div class="rpb"><b>Relatório de entrega</b><div class="row"><button class="btn" id="rpP" type="button">Salvar em PDF / imprimir</button><button class="btn" id="rpX" type="button">Fechar</button></div><span style="flex-basis:100%;font-size:13px;opacity:.9">No iPhone: toque em “Salvar em PDF / imprimir”, depois no botão de compartilhar da tela de impressão para salvar ou mandar no WhatsApp.</span></div><div id="rep"></div></div>
 
 <style>.est{display:grid;gap:20px}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:600}.seg button.on{background:#209869;color:#fff;border-color:#209869}
 .hv{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:12px}.hc{aspect-ratio:1.2;border-radius:6px;display:grid;place-items:center;font:700 clamp(12px,1.8vw,17px)/1 "Barlow Condensed",sans-serif;background:color-mix(in srgb,#11633f var(--p,0%),var(--paper));color:var(--gd);border:1px solid var(--line)}.hc.dk{color:#fff;border-color:transparent}.hc small{display:block;font:500 11px Barlow,sans-serif;opacity:.85;margin-top:2px;text-align:center}
@@ -230,7 +263,7 @@ const now=new Date(),thisKey=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
 const parse=s=>[...new Set((String(s).match(/\d+/g)||[]).map(Number).filter(x=>x>=1&&x<=60))];
 let db=null,edit=true,B={},P={},cur=null,year=now.getFullYear(),onlyWin=false,dl=null;
 
-const TABS=['resumo','jogos','sorteio','lista','resultado','cotas','estudo'];
+const TABS=['resumo','jogos','sorteio','lista','comprovantes','resultado','cotas','estudo'];
 let L={},rmArm=null;
 let H=[],hLoaded=false,per='all',fview='f',stage=null;
 const bo=()=>B[cur];
@@ -253,7 +286,7 @@ function render(){
   $('nb').hidden=!edit||!db;
   for(const el of document.querySelectorAll('#cf input,#cf button,#dz input,#sug,#sdz,#sb input,#sC,#sL'))el.disabled=!edit||!cur;
   rEstudo();const b=bo();if(!b){$('kp').innerHTML='<p>Nenhum bolão ainda.</p>';$('gl').innerHTML='';return}
-  rResumo(b);rJogos(b);rSorteio(b);rLista(b);rRes(b);rCotas(b);
+  rResumo(b);rJogos(b);rSorteio(b);rLista(b);rRes(b);rCotas(b);rCompr(b);
 }
 function cstats(b){const cs=cotistas(),sold=cs.reduce((s,[,c])=>s+(+c.cotas||0),0),paid=cs.filter(([,c])=>c.pago).reduce((s,[,c])=>s+(+c.cotas||0),0),cap=(+b.cotas||0)-(b.adminGratis?1:0);return{cs,sold,paid,pend:sold-paid,cap,free:cap-sold,pessoas:cs.length,pagantes:cs.filter(([,c])=>c.pago).length}}
 function rResumo(b){
@@ -443,7 +476,100 @@ $('nbf').addEventListener('submit',async e=>{e.preventDefault();if(!db)return;co
   const d={nome,cotas:$('nbC').checked?(b.cotas||20):20,preco:$('nbC').checked?(b.preco??6):6,adminGratis:$('nbC').checked?!!b.adminGratis:true,dezenas:$('nbD').checked&&Array.isArray(b.dezenas)?b.dezenas.slice():[],resultado:[],concurso:'',premios:{}};
   if($('nbA').checked&&b.anuncio)d.anuncio=b.anuncio;
   try{await db.doc('boloes/'+id).set(d);$('nbd').classList.remove('on');cur=id;try{localStorage.setItem('bolaoAtual',id)}catch(x){}location.hash=d.dezenas.length===25?'#lista':'#jogos';render();msg(`“${nome}” criado.${ant?` “${ant}” continua salvo: escolha-o na lista do topo quando quiser.`:''}`)}catch(err){msg('Não foi possível criar o bolão.')}});
-window.addEventListener('hashchange',route);route();render();
+/* ---------- Comprovantes e relatório ---------- */
+document.body.appendChild($('rpv'));document.body.appendChild($('lbx'));
+const SBc=window.__gb?.SB;let CP={},FT={},ftFor=null,ocrW=null,cpBusy=false,cpArm=null;
+const MZ={JAN:1,FEV:2,MAR:3,ABR:4,MAI:5,JUN:6,JUL:7,AGO:8,SET:9,OUT:10,NOV:11,DEZ:12};
+const cpMin=c=>Math.min(...(c.linhas||[]).map(l=>+l.jogo||1e9),1e9);
+const comps=()=>Object.entries(CP).filter(([,c])=>c.bolao===cur).sort((a,b)=>cpMin(a[1])-cpMin(b[1])||(a[1].criado||0)-(b[1].criado||0));
+const faixas=a=>{const o=[];let s=null,p=null;for(const x of a){if(s===null){s=p=x}else if(x===p+1)p=x;else{o.push(s===p?pad(s):`${pad(s)}–${pad(p)}`);s=p=x}}if(s!==null)o.push(s===p?pad(s):`${pad(s)}–${pad(p)}`);return o.join(', ')};
+const cpMsg=t=>$('cpm').textContent=t;
+function cpState(b){const gs=games(b),cs=comps(),conf=new Map();let pend=0;
+  cs.forEach(([id,c],i)=>{for(const l of c.linhas||[]){if(l.ok){if(!conf.has(l.jogo))conf.set(l.jogo,[]);conf.get(l.jogo).push(i+1)}else pend++}});
+  const falt=[];for(let i=1;i<=gs.length;i++)if(!conf.has(i))falt.push(i);
+  return{gs,cs,conf,pend,falt,dup:[...conf].filter(([,v])=>v.length>1).map(([k])=>k)}}
+async function loadFotos(force){if(!SBc||!cur||!edit)return;if(ftFor===cur&&!force)return;ftFor=cur;
+  const {data,error}=await SBc.from('fotos').select('path,data').eq('bolao',cur);if(error)return;for(const r of data)FT[r.path]=r.data;const b=bo();if(b)rCompr(b)}
+function rCompr(b){
+  const v=$('v-comprovantes').hidden;if(!document.activeElement?.closest('#cpf')){$('cpC').value=b.concurso||'';$('cpD').value=b.dataSorteio||'';$('cpL').value=b.loterica||''}
+  for(const el of document.querySelectorAll('#cpf input,#cpF,#cpR'))el.disabled=!edit;$('cpAdd').style.opacity=edit?1:.5;
+  if(!v)loadFotos();
+  const s=cpState(b),N=s.gs.length;
+  if(!N){$('cpk').innerHTML='';$('cpx').innerHTML='Cadastre as 25 dezenas na aba <a href="#jogos">Dezenas e jogos</a> para conferir os comprovantes.';$('cpList').innerHTML='';return}
+  $('cpk').innerHTML=[[`${s.conf.size} / ${N}`,'jogos conferidos',s.conf.size<N],[String(s.cs.length),'comprovantes'],[String(s.pend),'linhas para confirmar',s.pend>0],[brl(s.conf.size*(+b.preco||0)),'valor dos jogos conferidos']].map(([x,t,al])=>`<div class="k${al?' al':''}"><b>${x}</b><span>${t}</span></div>`).join('');
+  $('cpx').innerHTML=(s.falt.length?`Faltam ${s.falt.length} jogo(s): <b>${faixas(s.falt)}</b>.`:'✅ Todos os jogos foram conferidos nos comprovantes.')+(s.dup.length?` <b>Jogo(s) repetido(s) em mais de um comprovante: ${faixas(s.dup)}.</b>`:'');
+  if(!edit){$('cpList').innerHTML='<p class="muted">Entre como administrador para ver e gerenciar os comprovantes.</p>';return}
+  $('cpList').innerHTML=s.cs.map(([id,c],i)=>{const f=FT['comprovantes/'+id];
+    const li=(c.linhas||[]).map((l,k)=>{const g=s.gs[l.jogo-1]||[];const rd=l.ok?'':`<span class="ld">${l.manual?'adicionado à mão':`o app leu: <b>${esc(l.txt||(l.lido||[]).map(pad).join(' '))}</b> — confira na foto`}</span>`;
+      return`<li class="${l.ok?'ok':'pe'}"><span>${l.ok?'✅':'⚠️'} Jogo ${pad(l.jogo)}</span><span class="gn">${g.map(pad).join(' ')}</span>${rd}${l.ok?'':`<button type="button" data-a="ok" data-k="${k}">Confere com a foto</button>`}<button type="button" data-a="rm" data-k="${k}" aria-label="Tirar jogo ${l.jogo} deste comprovante">✕</button></li>`}).join('');
+    return`<div class="card cpc" data-id="${esc(id)}"><button class="cpi" type="button" data-a="zoom" aria-label="Ampliar foto">${f?`<img src="${f}" alt="">`:''}</button><div><b>Comprovante ${i+1}</b> <span class="muted">${esc([c.data,c.hora].filter(Boolean).join(' · '))}</span>
+      <ul class="cpl">${li||'<li class="pe">⚠️ Nenhum jogo encontrado na foto. Digite abaixo o número dos jogos deste bilhete.</li>'}</ul>
+      <div class="cpa"><input type="number" inputmode="numeric" min="1" max="${N}" placeholder="nº do jogo" aria-label="Número do jogo"><button class="btn" type="button" data-a="add">Adicionar jogo</button><button class="btn" type="button" data-a="del">${cpArm===id?'Toque de novo para excluir':'Excluir comprovante'}</button></div></div></div>`}).join('');
+}
+async function ocrWorker(){if(ocrW)return ocrW;
+  if(!window.Tesseract)await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=ok;sc.onerror=()=>no(new Error('ocr'));document.head.appendChild(sc)});
+  ocrW=await Tesseract.createWorker('eng');await ocrW.setParameters({tessedit_pageseg_mode:'6'});return ocrW}
+const loadImg=file=>new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>ok(im);im.onerror=()=>no(new Error('img'));im.src=u});
+function cv(im,max,crop,filter){const w=im.naturalWidth,h=im.naturalHeight,x0=crop&&w>h?Math.round(w*.17):0,cw=w-2*x0,s=Math.min(1,max/Math.max(cw,h));const c=document.createElement('canvas');c.width=Math.round(cw*s);c.height=Math.round(h*s);const x=c.getContext('2d');if(filter)x.filter=filter;x.drawImage(im,x0,0,cw,h,0,0,c.width,c.height);return c}
+function readTicket(txt,gs){const linhas=[],seen=new Set(),Z=s=>s.replace(/[OoQ@DG]/g,'0');
+  for(const raw of txt.split('\n')){if(/[A-Za-z]{3,}/.test(raw))continue;let tk=raw.trim().split(/\s+/);if(tk.length>1&&tk[0].length===1)tk=tk.slice(1);
+    const d=Z(tk.join(' ')).replace(/\D/g,'');if(d.length<10||d.length>16)continue;
+    let best=-1,sc=0;gs.forEach((g,k)=>{let p=0,m=0;for(const x of g){const i=d.indexOf(pad(x),p);if(i>=0){m++;p=i+2}}if(m>sc){sc=m;best=k}});
+    if(sc>=4&&!seen.has(best)){seen.add(best);const lido=[];for(let i=0;i+1<d.length&&lido.length<6;i+=2)lido.push(+d.slice(i,i+2));linhas.push({jogo:best+1,lido,txt:raw.trim().slice(0,40),ok:sc===6})}}
+  const up=txt.toUpperCase(),h=up.match(/(\d{2})[:;.](\d{2})[:;.](\d{2})/),c=Z(up).match(/C0N\S{0,2}\s*(\d{4})/),ds=[...up.matchAll(/([0-9OQ@BS]{2}) ?(JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ) ?([0-9OQ@?]{4})/g)].map(m=>{const n=s=>s.replace(/[OQ@B]/g,'0').replace(/S/g,'3').replace(/\?/g,'7');return`${n(m[1])}/${pad(MZ[m[2]])}/${n(m[3])}`});
+  return{linhas,hora:h?`${h[1]}:${h[2]}:${h[3]}`:'',concurso:c?c[1]:'',data:ds[0]||'',sorteio:ds.length>1?ds[ds.length-1]:''}}
+async function addFotos(files){const b=bo();if(!b||!edit||!SBc||cpBusy)return;const gs=games(b);if(!gs.length){cpMsg('Cadastre as 25 dezenas antes.');return}
+  cpBusy=true;let n=0,ok=0,pe=0;const fs=[...files];
+  try{cpMsg('Preparando a leitura das fotos (na primeira vez pode levar alguns segundos)…');let w=null;try{w=await ocrWorker()}catch(e){cpMsg('Não consegui carregar o leitor de números. As fotos serão salvas e você digita os jogos.')}
+    for(const f of fs){n++;cpMsg(`Lendo foto ${n} de ${fs.length}…`);
+      const im=await loadImg(f),foto=cv(im,1000,true).toDataURL('image/jpeg',.72);let r={linhas:[],hora:'',concurso:'',data:'',sorteio:''};
+      if(w){try{const {data}=await w.recognize(cv(im,1800,false,'grayscale(1) contrast(1.35)'));r=readTicket(data.text,gs)}catch(e){}}
+      URL.revokeObjectURL(im.src);
+      const id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+      const {error}=await SBc.from('fotos').upsert({path:'comprovantes/'+id,bolao:cur,data:foto});if(error){cpMsg('Não foi possível guardar a foto. Verifique se você entrou como administrador.');break}
+      FT['comprovantes/'+id]=foto;await db.doc('comprovantes/'+id).set({bolao:cur,criado:Date.now(),hora:r.hora,data:r.data,linhas:r.linhas});
+      ok+=r.linhas.filter(l=>l.ok).length;pe+=r.linhas.filter(l=>!l.ok).length;
+      const up={};if(r.concurso&&!bo().concurso)up.concurso=r.concurso;if(r.sorteio&&!bo().dataSorteio)up.dataSorteio=r.sorteio;if(Object.keys(up).length)await db.doc('boloes/'+cur).update(up).catch(()=>{})}
+    cpMsg(`${n} foto(s) adicionada(s): ${ok} jogo(s) conferido(s) automaticamente${pe?`, ${pe} para você confirmar olhando a foto`:''}.`)}
+  catch(e){cpMsg('Algo deu errado ao ler as fotos. Tente de novo.')}finally{cpBusy=false;$('cpF').value=''}}
+$('cpF').addEventListener('change',e=>addFotos(e.target.files));
+for(const [id,k] of [['cpC','concurso'],['cpD','dataSorteio'],['cpL','loterica']])$(id).addEventListener('change',e=>save('boloes/'+cur,{[k]:e.target.value.trim()}));
+$('cpList').addEventListener('click',async e=>{const bt=e.target.closest('button');if(!bt)return;const card=bt.closest('[data-id]'),id=card.dataset.id,c=CP[id];if(!c)return;const a=bt.dataset.a,k=+bt.dataset.k,ls=(c.linhas||[]).map(x=>({...x}));
+  if(a==='zoom'){const f=FT['comprovantes/'+id];if(f){$('lbx').querySelector('img').src=f;$('lbx').classList.add('on')}return}
+  if(a==='del'){if(cpArm!==id){cpArm=id;rCompr(bo());setTimeout(()=>{if(cpArm===id){cpArm=null;rCompr(bo())}},4000);return}cpArm=null;
+    try{await db.doc('comprovantes/'+id).delete();await SBc.from('fotos').delete().eq('path','comprovantes/'+id);delete FT['comprovantes/'+id];cpMsg('Comprovante excluído.')}catch(x){cpMsg('Não foi possível excluir.')}return}
+  if(a==='ok')ls[k].ok=true;
+  if(a==='rm')ls.splice(k,1);
+  if(a==='add'){const inp=card.querySelector('.cpa input'),j=+inp.value,N=games(bo()).length;if(!(j>=1&&j<=N)){cpMsg(`Digite um número de jogo entre 1 e ${N}.`);return}if(ls.some(l=>l.jogo===j)){cpMsg(`O jogo ${j} já está neste comprovante.`);return}ls.push({jogo:j,ok:true,manual:true});ls.sort((x,y)=>x.jogo-y.jogo)}
+  try{await db.doc('comprovantes/'+id).update({linhas:ls})}catch(x){cpMsg('Não foi possível salvar.')}});
+$('lbx').addEventListener('click',()=>$('lbx').classList.remove('on'));
+$('rpX').addEventListener('click',()=>{$('rpv').classList.remove('on');document.body.style.overflow=''});
+$('rpP').addEventListener('click',()=>window.print());
+$('cpR').addEventListener('click',async()=>{const b=bo();if(!b)return;cpMsg('Montando o relatório…');await loadFotos(true);
+  const s=cpState(b),st=cstats(b),cvl=cotaPag(b),N=s.gs.length,bold=t=>esc(t).replace(/\*(.+?)\*/g,'<b>$1</b>');
+  const adm=((b.anuncio||'').match(/ADM:\s*\*?([^*\n]+)/)||[])[1]?.trim()||'Administrador';
+  const AV=`<div class="av"><i>⚠️</i><div><b>AVISO IMPORTANTE</b><br>Não compartilhe as imagens dos jogos com ninguém fora do grupo. Os comprovantes são a prova de que as apostas foram feitas e quem tem o bilhete físico em mãos é quem recebe o prêmio. Este arquivo é de uso exclusivo dos participantes do bolão.</div></div>`;
+  const tot=s.cs.reduce((x,[,c])=>x+(c.linhas||[]).filter(l=>l.ok).length,0)*(+b.preco||0);
+  const STT=s.falt.length===0&&s.pend===0?`<div class="st ok">✅ Todos os ${N} jogos registrados e conferidos: ${s.cs.length} comprovantes, total pago na lotérica ${brl(tot)}.</div>`:`<div class="st pe">⏳ Entrega parcial: ${s.conf.size} de ${N} jogos conferidos (${s.cs.length} comprovantes).${s.falt.length?` Faltam os jogos ${faixas(s.falt)}.`:''}${s.pend?` ${s.pend} linha(s) ainda sem confirmação.`:''}</div>`;
+  const rows=st.cs.map(([,c],i)=>`<tr><td>${i+1}</td><td>${esc(c.nome)}</td><td>${+c.cotas||0}</td><td>${brl((+c.cotas||0)*cvl)}</td><td>${c.pago?'✅ Apto':'⚠️ Pendente'}</td></tr>`).join('')+(b.adminGratis?`<tr class="adm"><td>${st.cs.length+1}</td><td>${esc(adm)} (ADM)</td><td>1</td><td>cota grátis</td><td>✅ Apto</td></tr>`:'');
+  const arr=st.paid*cvl,custo=N*(+b.preco||0),dif=custo-arr;
+  const jog=s.gs.map((g,i)=>{const c=s.conf.get(i+1);return`<div class="j ${c?'ok':'pe'}"><i>${String(i+1).padStart(3,'0')}</i>${g.map(pad).join(' ')}<em>${c?'✅ C'+c[0]:'⏳'}</em></div>`}).join('');
+  const cards=s.cs.map(([id,c],i)=>{const js=(c.linhas||[]).filter(l=>l.ok).map(l=>l.jogo).sort((x,y)=>x-y),f=FT['comprovantes/'+id];
+    return`<div class="rc"><div class="ph">${f?`<img src="${f}" alt="">`:''}<span class="wm">🔒 USO EXCLUSIVO DO BOLÃO · NÃO COMPARTILHAR</span></div><div><b>Comprovante ${i+1}</b> · ${js.length?(js.length===1?'jogo '+js[0]:'jogos '+faixas(js))+' ✅':'⚠️ sem jogos conferidos'}<br><small>${esc([c.data,c.hora].filter(Boolean).join(' · '))}${js.length?' · '+brl(js.length*(+b.preco||0)):''}</small></div></div>`}).join('');
+  $('rep').innerHTML=`<section class="pg capa"><img src="capa.jpg" alt=""><h1>${esc(b.nome||'Bolão')}</h1><div class="sub">Comprovante de entrega dos jogos</div>
+<div class="meta">${b.concurso?`<div>🍀 Concurso <b>${esc(b.concurso)}</b></div>`:''}${b.dataSorteio?`<div>🗓️ Sorteio: <b>${esc(b.dataSorteio)}</b></div>`:''}<div>🎟️ <b>${N} jogos</b> de 6 dezenas</div><div>👥 <b>${+b.cotas||0} cotas</b></div><div>😎 ADM: <b>${esc(adm)}</b></div></div>${AV}${STT}
+<p class="ft">${b.loterica?`Apostas registradas na lotérica ${esc(b.loterica)}. `:''}Cada bilhete foi conferido número a número com os jogos do bolão.</p></section>
+${b.anuncio?`<section class="pg"><h2>💬 Como funciona o bolão</h2><div class="an">${(b.anuncio||'').split('\n').map(bold).join('<br>')}</div></section>`:''}
+<section class="pg"><h2>👥 Participantes</h2><table><tr><th>Nº</th><th>Nome</th><th>Cotas</th><th>Valor</th><th>Situação</th></tr>${rows}</table>
+<p>${st.pend?`${st.pagantes} de ${st.pessoas} participantes estão com a cota paga. Quem está com ⚠️ ainda não pagou.`:'Todos os participantes acima estão com a cota paga e <b>aptos a participar</b> do rateio de qualquer prêmio. ✅'}</p>
+<h2 style="margin-top:20px">💵 Prestação de contas</h2><div class="bx"><div>Cotas pagas<b>${st.paid} × ${brl(cvl)}</b></div><div>Total arrecadado<b>${brl(arr)}</b></div><div>Cota do ADM<b>${b.adminGratis?'grátis (1 cota)':'paga'}</b></div><div>Custo dos ${N} jogos<b>${N} × ${brl(b.preco)} = ${brl(custo)}</b></div></div>
+<p>${Math.abs(dif)<0.01?'O valor arrecadado cobre exatamente o custo dos jogos.':dif>0&&dif<=1?`Diferença: ${brl(dif)} a mais no custo, coberta pelo ADM.`:dif>0?`Ainda faltam ${brl(dif)} para cobrir o custo dos jogos.`:`Sobra: ${brl(-dif)}.`}</p></section>
+<section class="pg"><h2>🔢 As 25 dezenas cercadas</h2><div>${b.dezenas.map(Number).sort((x,y)=>x-y).map(d=>`<span class="bl">${pad(d)}</span>`).join('')}</div>
+<p>Se as 6 dezenas sorteadas estiverem entre estas 25, o fechamento garante pelo menos uma quadra.</p><h2>🎟️ Os ${N} jogos</h2>${STT}<div class="jg">${jog}</div><p class="ft">✅ C<i>n</i> = jogo encontrado no comprovante <i>n</i> · ⏳ = ainda sem comprovante</p></section>
+<section><h2>🧾 Comprovantes</h2>${AV}<div class="rg">${cards||'<p>Nenhum comprovante adicionado.</p>'}</div></section>`;
+  $('rpv').classList.add('on');$('rpv').scrollTop=0;document.body.style.overflow='hidden';cpMsg(s.falt.length||s.pend?'Relatório gerado como entrega parcial: ainda faltam jogos para conferir.':'Relatório pronto.')});
+
+window.addEventListener('hashchange',()=>{route();if(location.hash==='#comprovantes'&&bo())rCompr(bo())});route();render();
 
 (async()=>{
   const cl=window.claude;if(!cl?.use){msg('Não foi possível carregar o app. Verifique a internet.');return}
@@ -456,6 +582,7 @@ window.addEventListener('hashchange',route);route();render();
   let bF=false,pF=false;
   db.collection('boloes').onSnapshot(s=>{B={};for(const x of s.docs)B[x.id]=x.data();if(!s.metadata.fromCache&&!bF){bF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar os bolões.')});
   db.doc('historico/megasena').onSnapshot(x=>{H=x.exists?decodeH(x.data().txt):[];if(!x.metadata.fromCache)hLoaded=true;rEstudo()},e=>{hLoaded=true;rEstudo()});
+  db.collection('comprovantes').onSnapshot(s=>{CP={};for(const x of s.docs)CP[x.id]=x.data();render()},e=>{});
   db.collection('cotistas').onSnapshot(s=>{L={};for(const x of s.docs)L[x.id]=x.data();if(!s.metadata.fromCache&&!pF){pF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar as cotas.')});
 })();
 }
