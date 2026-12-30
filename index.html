@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gestor de Bolões</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#209869">
+<link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bolões"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderno do organizador do bolão — prático, claro, sem promessas
+   IDEA: o volante verde da Mega-Sena + a caderneta de cotas
+   PICTURE: tabela 5x5 das 25 dezenas e os 175 jogos com os acertos acesos
+   COLOUR and TYPE: verde Mega #209869, papel branco, coral para pendências; Barlow Condensed nos números
+   LAYOUT: faixa verde com seletor do bolão e abas; cada aba uma coluna de trabalho */
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f5,#0c1a14);--paper:light-dark(#fff,#13261d);--ink:light-dark(#10231a,#e7f2ec);--mute:light-dark(#56685f,#9db3a7);--gd:light-dark(#11633f,#7fd6ab);--line:light-dark(#d5e2da,#24402f);--acc:#e8543f;--ball:light-dark(#e8f4ee,#1b3428)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,44px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}h2{font-size:30px;line-height:1.05;margin:0 0 14px}h3{font-size:22px;margin:0 0 8px}
+button,input,select{font:inherit;font-size:16px;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid #209869;background:transparent;color:var(--gd);font-weight:600}.btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px}.muted{color:var(--mute);font-size:14px}.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>.top{background:#209869;color:#fff;padding-bottom:0}.hd{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}.top h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;margin:0}
+.top select{background:#fff;color:#10231a;border:0;font-weight:600;min-width:220px}.top .btn{border-color:#fff;color:#fff}
+.tabs{display:flex;gap:4px;margin-top:18px;overflow-x:auto}.tabs a{flex:none;padding:12px 18px;color:#e3f6ec;text-decoration:none;font-weight:600;border-radius:10px 10px 0 0}.tabs a.on{background:var(--bg);color:var(--ink)}
+#st{margin:8px 0 0;color:#e3f6ec;font-size:14px;min-height:1.4em}</style>
+<header class="band top"><div class="wrap"><div class="hd"><h1>Gestor de Bolões da Mega-Sena</h1>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="sel" aria-label="Bolão"></select><button class="btn" id="nb" type="button" hidden>Novo bolão</button></div></div>
+<p id="st">Carregando dados…</p>
+<nav class="tabs" id="tabs"><a href="#resumo">Resumo</a><a href="#jogos">Dezenas e jogos</a><a href="#sorteio">Números sorteados</a><a href="#lista">Cotas do bolão</a><a href="#resultado">Resultado e rateio</a><a href="#cotas">Participantes e pagamentos</a><a href="#estudo">Estudo</a></nav></div></header>
+
+<style>.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px}.k{border-top:3px solid #209869;padding-top:6px}.k b{display:block;font:800 clamp(28px,3.6vw,40px)/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}.k span{font-size:14px;color:var(--mute)}.k.al{border-color:var(--acc)}
+.cfg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}.cfg label{display:grid;gap:4px;font-weight:600;font-size:15px}.chk{display:flex!important;align-items:center;gap:10px;min-height:44px}.chk input{width:22px;height:22px;min-height:0;accent-color:#209869}</style>
+<main class="band"><div class="wrap">
+<section id="v-resumo" hidden>
+<div class="kp" id="kp"></div>
+<div class="card" style="margin-top:24px"><h3>Configuração deste bolão</h3><form class="cfg" id="cf">
+<label>Nome<input id="cNome" required></label><label>Quantidade de cotas<input id="cCotas" type="number" min="2" max="200"></label>
+<label>Preço por jogo (R$)<input id="cPreco" type="number" step="0.01" min="0"></label><label class="chk"><input id="cAdm" type="checkbox">Administrador com cota gratuita</label>
+<button class="btn p" type="submit">Salvar configuração</button></form>
+<p class="muted" id="cfm">A aposta simples custa R$ 6,00 hoje; a planilha original usava R$ 5,00.</p></div>
+</section>
+
+<style>.dz{display:grid;grid-template-columns:repeat(5,minmax(0,64px));gap:8px}.dz input{text-align:center;font:700 22px "Barlow Condensed",sans-serif;padding:4px;color:var(--gd)}.dz input.bad{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.dz input.hit{background:#209869;color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:24px;align-items:start}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:14px}.g{display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-family:"Barlow Condensed",sans-serif;font-size:18px}.g i{font-style:normal;color:var(--mute);width:34px;font-size:15px}.g s{text-decoration:none;color:var(--mute);margin-left:auto;font-size:15px}.g u{text-decoration:none;font-weight:800;color:var(--gd)}.g.w{border-color:#209869;box-shadow:inset 4px 0 0 #209869}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style>
+<section id="v-jogos" hidden>
+<div class="two"><div class="card"><h3>As 25 dezenas</h3><div class="dz" id="dz"></div>
+<div class="row" style="margin-top:12px"><button class="btn" id="sug" type="button">Sugerir 25 dezenas</button><button class="btn p" id="sdz" type="button">Salvar dezenas</button></div><p class="muted" id="dzm"></p></div>
+<div class="card"><h3>Como funciona o fechamento</h3><p>Os 175 jogos de 6 dezenas são montados a partir das 25 dezenas, sempre na mesma estrutura da sua planilha. Testei a estrutura contra todos os 177.100 sorteios possíveis dentro das 25: <b>se as 6 sorteadas estiverem entre as suas 25, o bolão garante pelo menos uma quadra</b>, e acerta a sena em 175 desses casos.</p>
+<p class="muted">Chance de as 6 sorteadas caírem nas suas 25: 1 em 283. Chance de sena do bolão: 1 em 286.079 (175 combinações de 50.063.860). Nenhuma escolha de dezenas muda esses números; “Sugerir” apenas espalha as 25 por todas as faixas do volante, para não concentrar em datas de aniversário.</p></div></div>
+<div class="row" style="margin-top:24px;justify-content:space-between"><h2 style="margin:0">Os 175 jogos</h2><div class="row"><label class="row muted"><input type="checkbox" id="opr" style="width:22px;min-height:0;accent-color:#209869"> Só premiados</label><button class="btn" id="cpy" type="button">Copiar jogos</button><button class="btn" id="dl" type="button" hidden>Baixar CSV</button></div></div>
+<p class="muted" id="cpm" aria-live="polite"></p><div class="gl" id="gl"></div>
+</section>
+
+<style>.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}.balls{display:flex;flex-wrap:wrap;gap:6px}.b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#209869;color:#fff;font:700 20px "Barlow Condensed",sans-serif}.b.o{background:var(--ball);color:var(--gd)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}td input{min-height:38px;width:130px;text-align:right}</style>
+<style>.tk{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:6px 0 4px}.tk span{height:54px;border-radius:8px;border:1.5px dashed var(--line);display:grid;place-items:center;font:700 15px "Barlow Condensed",sans-serif;color:var(--mute)}.tk .y{background:#209869;border:0;color:#fff}.tk .n{background:color-mix(in srgb,#f2a93b 30%,var(--paper));border:1.5px solid #d18a17;color:light-dark(#7a4b00,#ffd08a)}.tk .a{background:var(--ink);border:0;color:var(--bg)}
+.lg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute)}
+.cl{display:grid;gap:8px;margin-top:14px}.ct{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto 44px;gap:10px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.em{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1}.em:disabled{cursor:default}
+.ct .nm2{font-weight:600;font-size:17px;overflow-wrap:anywhere}.ct .vl{font-variant-numeric:tabular-nums;color:var(--mute);font-size:14px;text-align:right;white-space:nowrap}
+.stp{display:flex;align-items:center;gap:4px}.stp button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-weight:700}.stp b{min-width:64px;text-align:center;white-space:nowrap}
+.rm{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--mute);font-size:18px}.rm.cf{background:var(--acc);color:#fff;border-color:var(--acc);font-size:13px;font-weight:700}
+.ad{display:grid;grid-template-columns:minmax(0,1fr) 110px auto auto;gap:10px;align-items:center;margin-top:16px}.ad .chk2{display:flex;align-items:center;gap:8px;white-space:nowrap}.ad .chk2 input{width:22px;height:22px;min-height:0;accent-color:#209869}
+.lst{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}@media(max-width:760px){.lst{grid-template-columns:minmax(0,1fr)}}
+pre.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px;font:15px/1.5 Barlow,system-ui,sans-serif;max-height:520px;overflow:auto;margin:10px 0 0}
+.wa{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:#209869;color:#fff;font-weight:700;text-decoration:none}
+@media(max-width:640px){.ct{grid-template-columns:48px minmax(0,1fr) 44px}.ct .stp,.ct .vl{grid-column:2/3}.ct .rm{grid-row:1;grid-column:3}.ad{grid-template-columns:minmax(0,1fr) 90px}.ad button{grid-column:1/-1}}</style>
+<section id="v-lista" hidden><div class="two lst">
+<div><div class="kp" id="lk"></div>
+<div class="card" style="margin-top:18px"><h3 id="lt">Cotas</h3><div class="tk" id="tk"></div><div class="lg"><span>🟩 paga</span><span>🟧 reservada, falta pagar</span><span>⬛ ADM</span><span>⬜ livre</span></div>
+<div class="cl" id="cl"></div>
+<form class="ad" id="lf" hidden><input id="lN" placeholder="Nome do participante" required aria-label="Nome"><input id="lQ" type="number" min="1" value="1" aria-label="Cotas"><label class="chk2"><input type="checkbox" id="lP"> Já pagou</label><button class="btn p" type="submit">Adicionar</button></form>
+<p class="muted" id="lm" aria-live="polite">Toque no ✅ / ⚠️ para mudar a situação do pagamento.</p></div></div>
+<div class="card"><h3>Mensagem para o grupo</h3><p class="muted">O texto do bolão abaixo vai no topo; a lista de participantes com ✅ e ⚠️ é montada sozinha embaixo.</p>
+<textarea id="an" style="min-height:160px;font:15px/1.5 Barlow,system-ui,sans-serif" aria-label="Texto do bolão"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ans" type="button" hidden>Salvar texto</button></div>
+<pre class="msg" id="mp"></pre><div class="row" style="margin-top:10px"><button class="btn p" id="mc" type="button">Copiar mensagem</button><a class="wa" id="mw" href="https://wa.me/" target="_blank" rel="noopener">Abrir no WhatsApp</a></div><p class="muted" id="mcm" aria-live="polite"></p></div>
+</div></section>
+
+<style>.sx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:760px){.sx{grid-template-columns:minmax(0,1fr)}}
+.sb{display:grid;grid-template-columns:repeat(6,minmax(0,76px));gap:10px;margin:14px 0}.sb input{aspect-ratio:1;border-radius:50%;text-align:center;font:800 clamp(22px,4vw,32px) "Barlow Condensed",sans-serif;padding:0;min-height:0;border:2px dashed var(--line);background:var(--paper);color:var(--gd)}.sb input.in{background:#209869;color:#fff;border:2px solid #209869}.sb input.out{border:2px solid var(--mute);color:var(--ink)}.sb input.bad{border:2px solid var(--acc)}
+.mini{display:grid;grid-template-columns:repeat(5,minmax(0,60px));gap:6px}.mini span{aspect-ratio:1.2;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);font:700 20px "Barlow Condensed",sans-serif;color:var(--gd);transition:background .3s}.mini span.h{background:#209869;color:#fff;border-color:#209869}
+.tops{display:grid;gap:4px;margin-top:8px}</style>
+<section id="v-sorteio" hidden><div class="sx">
+<div class="card"><h3>Dezenas sorteadas</h3><p class="muted">Digite cada dezena assim que ela sair, na ordem do sorteio. Ela é salva na hora; se estiver entre as 25 do bolão, fica verde aqui e na aba Dezenas e jogos.</p>
+<label class="row" style="font-weight:600">Concurso nº <input id="sC" type="number" style="width:150px"></label>
+<div class="sb" id="sb"><input inputmode="numeric" maxlength="2" aria-label="1ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="2ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="3ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="4ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="5ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="6ª dezena sorteada"></div>
+<div class="row"><button class="btn" id="sL" type="button">Limpar sorteio</button><span id="sm" class="muted" aria-live="polite"></span></div></div>
+<div class="card"><h3>As 25 do bolão</h3><div class="mini" id="mini"></div><div id="ss" style="margin-top:14px"></div></div>
+</div></section>
+
+<section id="v-resultado" hidden><div class="res">
+<div class="card"><h3>Resultado do concurso</h3><div id="rv"></div></div>
+<div class="card"><h3>Rateio do prêmio</h3><table id="rt"><thead><tr><th>Faixa</th><th>Jogos</th><th>Prêmio por jogo</th><th>Total</th></tr></thead><tbody></tbody></table>
+<div class="kp" id="rk" style="margin-top:16px"></div><p class="muted">Como na planilha: o prêmio é dividido por todas as cotas, inclusive a do administrador. Digite o valor que a Caixa divulgar para cada faixa.</p></div>
+</div></section>
+
+<style>.pt td,.pt th{padding:6px 6px}.pt td.m{padding:2px}.pay{width:44px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;font-weight:700}.pay.y{background:#209869;color:#fff;border-color:#209869}.pay.n{color:var(--acc)}.pay:disabled{cursor:default}.pt select,.pt input{min-height:38px;font-size:15px}.pt .nm{min-width:150px;white-space:normal}.pt tfoot td{font-weight:700}.yr{display:flex;align-items:center;gap:8px}</style>
+<section id="v-cotas" hidden>
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">Participantes e pagamentos</h2><div class="yr"><button class="btn" id="yp" type="button" aria-label="Ano anterior">‹</button><b class="num" id="yl" style="font-size:24px"></b><button class="btn" id="yn" type="button" aria-label="Próximo ano">›</button></div></div>
+<div class="kp" id="pk" style="margin-bottom:18px"></div>
+<div class="card scroll"><table class="pt" id="pt"></table></div>
+<form class="card row" id="af" style="margin-top:16px" hidden><b>Novo participante</b><input id="aN" placeholder="Nome" required style="flex:1 1 200px"><input id="aI" type="month" aria-label="Início"><button class="btn p" type="submit">Adicionar</button></form>
+<p class="muted">Toque num mês para marcar a cota como paga. Meses fora do período do participante ficam em branco.</p>
+</section>
+
+<style>.est{display:grid;gap:20px}.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--paper);font-weight:600}.seg button.on{background:#209869;color:#fff;border-color:#209869}
+.hv{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin-top:12px}.hc{aspect-ratio:1.2;border-radius:6px;display:grid;place-items:center;font:700 clamp(12px,1.8vw,17px)/1 "Barlow Condensed",sans-serif;background:color-mix(in srgb,#11633f var(--p,0%),var(--paper));color:var(--gd);border:1px solid var(--line)}.hc.dk{color:#fff;border-color:transparent}.hc small{display:block;font:500 11px Barlow,sans-serif;opacity:.85;margin-top:2px;text-align:center}
+.ramp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin-top:8px}.ramp i{width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--paper),#11633f);border:1px solid var(--line)}
+.verd{font-size:18px;margin:12px 0 0}.verd b{color:var(--gd)}
+.hist{display:grid;gap:6px;margin-top:8px}.hr{display:grid;grid-template-columns:70px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}.hr .tr{position:relative;height:18px;background:var(--ball);border-radius:4px}.hr .fl{position:absolute;inset:0 auto 0 0;background:#209869;border-radius:0 4px 4px 0}.hr .ex{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}.hr span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pf{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px}
+textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}</style>
+<section id="v-estudo" hidden><div class="est">
+<div class="card"><h3>Histórico de concursos</h3><p id="hs" class="muted">Nenhum histórico carregado.</p>
+<details id="imp"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Importar resultados da Caixa</summary>
+<p class="muted">Baixe o arquivo em loterias.caixa.gov.br (Mega-Sena › Resultados › Download de resultados) e escolha-o abaixo, ou cole as linhas de resultado. Cada linha precisa ter o número do concurso seguido das 6 dezenas.</p>
+<div class="row"><input type="file" id="hf" accept=".xlsx,.xls,.csv,.txt"><button class="btn" id="hp" type="button">Ler texto colado</button></div>
+<textarea id="ht" placeholder="3050 05 12 23 34 45 56&#10;3051 01 09 18 27 36 48" style="margin-top:10px"></textarea>
+<div class="row" style="margin-top:10px"><button class="btn p" id="hsv" type="button" disabled>Salvar histórico</button><span id="hm" class="muted" aria-live="polite"></span></div></details>
+<p class="muted">Ao salvar um resultado com número do concurso na aba Resultado, ele entra no histórico sozinho.</p></div>
+<div class="row"><b>Período:</b><div class="seg" id="per"><button data-p="all" class="on">Todos</button><button data-p="500">Últimos 500</button><button data-p="100">Últimos 100</button><button data-p="50">Últimos 50</button><button data-p="vir">Só Mega da Virada</button></div></div>
+<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Frequência das dezenas</h3><div class="seg" id="fv"><button data-v="f" class="on">Vezes sorteada</button><button data-v="a">Atraso</button></div></div>
+<div class="hv" id="hv"></div><div class="ramp"><span id="rlo"></span><i></i><span id="rhi"></span></div><p class="verd" id="vd"></p></div>
+<div class="card"><h3>Dezenas quentes, frias ou atrasadas acertam mais?</h3><p class="muted">Para cada concurso do histórico, simulo um jogo de 6 escolhido só com o que se sabia antes dele e confiro com o resultado real. Base: as 100 extrações anteriores.</p><div class="scroll"><table id="bt"></table></div><p class="verd" id="btv"></p></div>
+<div class="card"><h3 id="fch">O fechamento deste bolão no histórico</h3><div class="kp" id="fk"></div><p class="muted" style="margin-top:14px">Quantas das 6 sorteadas caíram nas 25 dezenas (barra = concursos reais; traço = o esperado por puro acaso):</p><div class="hist" id="fh"></div></div>
+<div class="pf" id="pf"></div>
+</div></section>
+</div></main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+/* Ponte: oferece ao app a mesma interface de dados que ele usava dentro do Claude, agora guardando tudo no Supabase. */
+(()=>{
+const SB_URL='https://pjyvxolbysxrhkdrftgj.supabase.co',SB_KEY='sb_publishable_WQ0uUF4TE26L6rPfhgiegg_7XjgIhmH';
+if(!window.supabase){window.claude={use:async()=>null};return}
+const SB=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const M=new Map(),L=new Set();let ready=null,admin=false,session=null;
+const isObj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const merge=(a,b)=>{const o={...(a||{})};for(const k in b)o[k]=isObj(b[k])&&isObj(o[k])?merge(o[k],b[k]):b[k];return o};
+const emit=()=>L.forEach(f=>{try{f()}catch(e){console.error(e)}});
+const fail=e=>{const x=new Error(e?.message||'erro');x.code=(e?.code==='42501'||/row-level|permission/i.test(e?.message||''))?'invalid_argument':'unavailable';return x};
+async function load(){const {data,error}=await SB.from('docs').select('path,data');if(error)throw fail(error);M.clear();for(const r of data)M.set(r.path,r.data);emit()}
+function start(){if(ready)return ready;ready=(async()=>{
+  const s=await SB.auth.getSession();session=s.data.session;
+  if(session){const r=await SB.rpc('is_admin');admin=!!r.data}
+  await load();
+  SB.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{if(p.eventType==='DELETE')M.delete(p.old.path);else M.set(p.new.path,p.new.data);emit()}).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)load().catch(()=>{})});
+  return true})();return ready}
+async function put(path,data){const {error}=await SB.from('docs').upsert({path,coll:path.split('/')[0],data});if(error)throw fail(error);M.set(path,data);emit()}
+const rid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36);
+const snapDoc=p=>({id:p.split('/').pop(),exists:M.has(p),data:()=>M.get(p),metadata:{fromCache:false,hasPendingWrites:false}});
+function doc(path){return{id:path.split('/').pop(),path,
+  async get(){await start();return snapDoc(path)},
+  set:d=>put(path,d),
+  async update(d){await start();if(!M.has(path))throw Object.assign(new Error('missing'),{code:'invalid_argument'});return put(path,merge(M.get(path),d))},
+  async delete(){const {error}=await SB.from('docs').delete().eq('path',path);if(error)throw fail(error);M.delete(path);emit()},
+  onSnapshot(next,err){const f=()=>next(snapDoc(path));L.add(f);start().then(f,e=>err&&err(e));return()=>L.delete(f)},
+  collection:c=>coll(path+'/'+c)}}
+function coll(c){const pre=c+'/';const q=()=>{const docs=[...M.keys()].filter(k=>k.startsWith(pre)&&!k.slice(pre.length).includes('/')).sort().map(snapDoc);return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]}};
+  return{path:c,doc:id=>doc(pre+(id||rid())),async add(d){const r=doc(pre+rid());await r.set(d);return r},
+    onSnapshot(next,err){const f=()=>next(q());L.add(f);start().then(f,e=>err&&err(e));return()=>L.delete(f)},async get(){await start();return q()}}}
+const db={doc,collection:coll};
+const user={async can(){await start();return admin},async canEdit(){await start();return admin},async isOwner(){await start();return admin},async id(){await start();return session?.user?.id||null}};
+const downloads={async save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+data],{type:'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}};
+window.claude={use:async n=>n==='db'?db:n==='user'?user:n==='downloads'?downloads:null};
+window.__gb={SB,auth:()=>start().then(()=>({session,admin}))};
+})();
+</script>
+<style>.lg-b{position:fixed;top:max(10px,env(safe-area-inset-top));right:12px;z-index:50;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #ffffff99;background:#11633fcc;color:#fff;font:600 14px Barlow,system-ui,sans-serif}
+#lgd{position:fixed;inset:0;z-index:60;background:#0008;display:none;place-items:center;padding:16px}#lgd.on{display:grid}
+#lgd form{width:min(100%,380px);background:var(--paper);color:var(--ink);border-radius:16px;padding:22px;display:grid;gap:12px}
+#lgd input{width:100%}@media(max-width:700px){.top{padding-top:56px!important}}#lgd h3{margin:0}#lgm{font-size:14px;color:var(--mute);min-height:1.2em}</style>
+<button class="lg-b" id="lgb" type="button">Entrar</button>
+<div id="lgd" role="dialog" aria-modal="true" aria-label="Entrar"><form id="lgf"><h3>Entrar para editar</h3>
+<p class="muted" style="margin:0">Quem não entra só visualiza. Só os e-mails do administrador podem alterar os dados.</p>
+<input id="lge" type="email" autocomplete="email" placeholder="E-mail" required>
+<input id="lgp" type="password" autocomplete="current-password" placeholder="Senha" required minlength="6">
+<div class="row"><button class="btn p" type="submit">Entrar</button><button class="btn" id="lgs" type="button">Criar conta</button><button class="btn" id="lgx" type="button">Fechar</button></div>
+<p id="lgm" aria-live="polite"></p></form></div>
+<script>
+{
+const g=window.__gb,$=id=>document.getElementById(id);
+if(!g){$('lgb').hidden=true}else{
+  g.auth().then(({session,admin})=>{if(session){$('lgb').textContent=admin?'Sair':'Sair (sem permissão)';$('lgb').title=session.user.email}}).catch(()=>{});
+  $('lgb').addEventListener('click',async()=>{const {data}=await g.SB.auth.getSession();if(data.session){await g.SB.auth.signOut();location.reload()}else{$('lgd').classList.add('on');$('lge').focus()}});
+  $('lgx').addEventListener('click',()=>$('lgd').classList.remove('on'));
+  $('lgf').addEventListener('submit',async e=>{e.preventDefault();$('lgm').textContent='Entrando…';
+    const {error}=await g.SB.auth.signInWithPassword({email:$('lge').value.trim(),password:$('lgp').value});
+    if(error){$('lgm').textContent=/confirm/i.test(error.message)?'Confirme o e-mail antes de entrar (veja sua caixa de entrada).':'E-mail ou senha incorretos.';return}
+    location.reload()});
+  $('lgs').addEventListener('click',async()=>{const email=$('lge').value.trim(),password=$('lgp').value;if(!email||password.length<6){$('lgm').textContent='Informe o e-mail e uma senha com pelo menos 6 caracteres.';return}
+    const {data,error}=await g.SB.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error){$('lgm').textContent='Não foi possível criar a conta: '+error.message;return}
+    if(data.session)location.reload();else $('lgm').textContent='Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre aqui.'});
+}
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+<script>
+{
+const W=[[0,1,2,11,12,22],[0,1,2,12,15,16],[0,1,3,19,20,23],[0,1,3,19,21,24],[0,1,4,5,11,22],[0,1,4,5,15,16],[0,1,10,13,20,23],[0,1,10,13,21,24],[0,2,3,11,13,22],[0,2,3,13,15,16],[0,2,4,19,20,23],[0,2,4,19,21,24],[0,2,5,10,20,23],[0,2,5,10,21,24],[0,3,4,10,11,22],[0,3,4,10,15,16],[0,3,5,12,20,23],[0,3,5,12,21,24],[0,4,12,13,20,23],[0,4,12,13,21,24],[0,5,11,13,19,22],[0,5,13,15,16,19],[0,6,7,11,14,22],[0,6,7,14,15,16],[0,6,8,18,20,23],[0,6,8,18,21,24],[0,6,9,17,20,23],[0,6,9,17,21,24],[0,7,8,17,20,23],[0,7,8,17,21,24],[0,7,9,18,20,23],[0,7,9,18,21,24],[0,8,9,11,14,22],[0,8,9,14,15,16],[0,10,11,12,19,22],[0,10,12,15,16,19],[0,11,14,17,18,22],[0,11,15,16,20,21],[0,11,15,20,23,24],[0,11,16,21,23,24],[0,14,15,16,17,18],[0,15,16,22,23,24],[0,15,20,21,22,24],[0,16,20,21,22,23],[1,2,3,4,10,12],[1,2,3,5,10,19],[1,2,4,10,13,19],[1,2,5,12,13,19],[1,2,6,7,12,14],[1,2,8,9,12,14],[1,2,11,12,20,21],[1,2,12,14,17,18],[1,2,12,15,21,23],[1,2,12,16,20,24],[1,2,12,22,23,24],[1,3,4,12,13,19],[1,3,5,10,12,13],[1,3,6,8,18,19],[1,3,6,9,17,19],[1,3,7,8,17,19],[1,3,7,9,18,19],[1,3,11,15,19,24],[1,3,11,16,19,23],[1,3,15,19,20,22],[1,3,16,19,21,22],[1,4,5,6,7,14],[1,4,5,8,9,14],[1,4,5,11,20,21],[1,4,5,14,17,18],[1,4,5,15,21,23],[1,4,5,16,20,24],[1,4,5,22,23,24],[1,6,8,10,13,17],[1,6,9,10,13,18],[1,7,8,10,13,18],[1,7,9,10,13,17],[1,10,11,13,15,24],[1,10,11,13,16,23],[1,10,13,15,20,22],[1,10,13,16,21,22],[2,3,4,5,12,19],[2,3,6,7,13,14],[2,3,8,9,13,14],[2,3,11,13,20,21],[2,3,13,14,17,18],[2,3,13,15,21,23],[2,3,13,16,20,24],[2,3,13,22,23,24],[2,4,5,10,12,13],[2,4,6,8,17,19],[2,4,6,9,18,19],[2,4,7,8,18,19],[2,4,7,9,17,19],[2,4,11,15,19,24],[2,4,11,16,19,23],[2,4,15,19,20,22],[2,4,16,19,21,22],[2,5,6,8,10,18],[2,5,6,9,10,17],[2,5,7,8,10,17],[2,5,7,9,10,18],[2,5,10,11,15,24],[2,5,10,11,16,23],[2,5,10,15,20,22],[2,5,10,16,21,22],[3,4,5,10,13,19],[3,4,6,7,10,14],[3,4,8,9,10,14],[3,4,10,11,20,21],[3,4,10,14,17,18],[3,4,10,15,21,23],[3,4,10,16,20,24],[3,4,10,22,23,24],[3,5,6,8,12,17],[3,5,6,9,12,18],[3,5,7,8,12,18],[3,5,7,9,12,17],[3,5,11,12,15,24],[3,5,11,12,16,23],[3,5,12,15,20,22],[3,5,12,16,21,22],[4,6,8,12,13,18],[4,6,9,12,13,17],[4,7,8,12,13,17],[4,7,9,12,13,18],[4,11,12,13,15,24],[4,11,12,13,16,23],[4,12,13,15,20,22],[4,12,13,16,21,22],[5,6,7,13,14,19],[5,8,9,13,14,19],[5,11,13,19,20,21],[5,13,14,17,18,19],[5,13,15,19,21,23],[5,13,16,19,20,24],[5,13,19,22,23,24],[6,7,8,9,17,18],[6,7,10,12,14,19],[6,7,11,14,20,21],[6,7,14,15,21,23],[6,7,14,16,20,24],[6,7,14,22,23,24],[6,8,11,15,18,24],[6,8,11,16,18,23],[6,8,15,18,20,22],[6,8,16,18,21,22],[6,9,11,15,17,24],[6,9,11,16,17,23],[6,9,15,17,20,22],[6,9,16,17,21,22],[7,8,11,15,17,24],[7,8,11,16,17,23],[7,8,15,17,20,22],[7,8,16,17,21,22],[7,9,11,15,18,24],[7,9,11,16,18,23],[7,9,15,18,20,22],[7,9,16,18,21,22],[8,9,10,12,14,19],[8,9,11,14,20,21],[8,9,14,15,21,23],[8,9,14,16,20,24],[8,9,14,22,23,24],[10,11,12,19,20,21],[10,12,14,17,18,19],[10,12,15,19,21,23],[10,12,16,19,20,24],[10,12,19,22,23,24],[11,14,17,18,20,21],[11,15,16,20,22,23],[11,15,16,21,22,24],[11,20,21,22,23,24],[14,15,17,18,21,23],[14,16,17,18,20,24],[14,17,18,22,23,24]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=v=>(+v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const pad=x=>String(x).padStart(2,'0');
+const MES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const now=new Date(),thisKey=`${now.getFullYear()}-${pad(now.getMonth()+1)}`;
+const parse=s=>[...new Set((String(s).match(/\d+/g)||[]).map(Number).filter(x=>x>=1&&x<=60))];
+let db=null,edit=true,B={},P={},cur=null,year=now.getFullYear(),onlyWin=false,dl=null;
+
+const TABS=['resumo','jogos','sorteio','lista','resultado','cotas','estudo'];
+let L={},rmArm=null;
+let H=[],hLoaded=false,per='all',fview='f',stage=null;
+const bo=()=>B[cur];
+const games=b=>(b&&Array.isArray(b.dezenas)&&b.dezenas.length===25)?W.map(g=>g.map(i=>+b.dezenas[i]).sort((x,y)=>x-y)):[];
+const cotaPag=b=>{const n=(+b.cotas||1)-(b.adminGratis?1:0);return W.length*(+b.preco||0)/Math.max(1,n)};
+const res=b=>{const r=Array.isArray(b?.resultado)?b.resultado.map(Number).filter(x=>x>=1&&x<=60):[];return r.length?r:null};
+const parts=()=>Object.entries(P).filter(([,p])=>p.bolao===cur).sort((a,b)=>(+a[1].codigo||0)-(+b[1].codigo||0));
+const active=(p,key)=>(!p.inicio||p.inicio<=key)&&(!p.saida||p.saida>=key)&&p.status!=='desligado';
+function tally(b){const r=res(b);const t={6:0,5:0,4:0,3:0};if(!r)return null;for(const g of games(b)){const h=g.filter(x=>r.includes(x)).length;if(h>=3)t[h]++}return t}
+const msg=t=>$('st').textContent=t;
+
+function route(){const h=(location.hash||'#resumo').slice(1);const v=TABS.includes(h)?h:'resumo';
+  for(const a of $('tabs').children)a.classList.toggle('on',a.getAttribute('href')==='#'+v);
+  for(const s of TABS)$('v-'+s).hidden=s!==v;}
+
+function render(){
+  const ids=Object.keys(B).sort((a,b)=>String(B[a].nome).localeCompare(String(B[b].nome)));
+  if(!cur||!B[cur])cur=ids[0]||null;
+  $('sel').innerHTML=ids.map(i=>`<option value="${esc(i)}"${i===cur?' selected':''}>${esc(B[i].nome)}</option>`).join('')||'<option>Nenhum bolão</option>';
+  $('nb').hidden=!edit||!db;$('af').hidden=!edit||!cur;
+  for(const el of document.querySelectorAll('#cf input,#cf button,#dz input,#sug,#sdz,#sb input,#sC,#sL'))el.disabled=!edit||!cur;
+  rEstudo();const b=bo();if(!b){$('kp').innerHTML='<p>Nenhum bolão ainda.</p>';$('gl').innerHTML='';return}
+  rResumo(b);rJogos(b);rSorteio(b);rLista(b);rRes(b);rCotas(b);
+}
+function rResumo(b){
+  const ps=parts(),act=ps.filter(([,p])=>active(p,thisKey)),paid=act.filter(([,p])=>p.pagamentos?.[thisKey]).length,t=tally(b),cv=cotaPag(b);
+  const best=t?(t[6]?'Sena!':t[5]?`${t[5]} quina(s)`:t[4]?`${t[4]} quadra(s)`:t[3]?`${t[3]} terno(s)`:'Sem prêmio'):'—';
+  $('kp').innerHTML=[[brl(cv),'valor de cada cota'+(b.adminGratis?' (admin isento)':'')],[brl(W.length*b.preco),`custo do bolão · ${W.length} jogos de ${brl(b.preco)}`],[`${act.length} / ${b.cotas}`,'participantes ativos / cotas'],[`${paid} de ${act.length}`,`pagos em ${MES[now.getMonth()]}/${now.getFullYear()}`,act.length>paid],[brl((act.length-paid)*cv),'a receber este mês',act.length>paid],[esc(best),b.concurso?`concurso ${esc(b.concurso)}`:'último resultado']]
+    .map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
+  if(document.activeElement?.closest('#cf'))return;
+  $('cNome').value=b.nome||'';$('cCotas').value=b.cotas||'';$('cPreco').value=b.preco??'';$('cAdm').checked=!!b.adminGratis;
+}
+function rJogos(b){
+  const r=res(b)||[];
+  if(!document.activeElement?.closest('#dz'))$('dz').innerHTML=Array.from({length:25},(_,i)=>{const v=b.dezenas?.[i];return`<input inputmode="numeric" aria-label="Dezena ${i+1}" value="${v?pad(v):''}" class="${r.includes(+v)?'hit':''}">`}).join('');
+  const gs=games(b);
+  $('gl').innerHTML=gs.map((g,i)=>{const h=g.filter(x=>r.includes(x)).length;if(onlyWin&&h<4)return'';return`<div class="g${h>=4?' w':''}"><i>${pad(i+1)}</i>${g.map(x=>r.includes(x)?`<u>${pad(x)}</u>`:pad(x)).join(' ')}${r.length?`<s>${h}</s>`:''}</div>`}).join('')||'<p class="muted">Nenhum jogo premiado.</p>';
+}
+function rRes(b){
+  const r=res(b),t=tally(b);
+  if(!r){$('rv').innerHTML='<p class="muted">Lance as dezenas na aba <a href="#sorteio">Números sorteados</a> para conferir os jogos.</p>'}
+  else{const inn=r.filter(x=>b.dezenas?.map(Number).includes(x)).length;
+    $('rv').innerHTML=`<div class="balls">${r.slice().sort((x,y)=>x-y).map(x=>`<span class="b${b.dezenas?.map(Number).includes(x)?'':' o'}">${pad(x)}</span>`).join('')}</div>${b.concurso?`<p class="muted">Concurso ${esc(b.concurso)}</p>`:''}<p><b>${inn} das ${r.length}</b> sorteadas estão nas suas 25 dezenas (verdes).</p><p class="num" style="font-size:24px">${t[6]} sena · ${t[5]} quina · ${t[4]} quadra · ${t[3]} terno</p>`}
+  const pr=b.premios||{},rows=[[6,'Sena'],[5,'Quina'],[4,'Quadra']];let tot=0;
+  $('rt').tBodies[0].innerHTML=rows.map(([k,n])=>{const q=t?t[k]:0,v=+pr[k]||0;tot+=q*v;return`<tr><td>${n}</td><td>${q}</td><td><input type="number" step="0.01" min="0" data-k="${k}" value="${v||''}" ${edit?'':'disabled'} aria-label="Prêmio ${n}"></td><td>${brl(q*v)}</td></tr>`}).join('');
+  const rat=tot/Math.max(1,+b.cotas),liq=rat-cotaPag(b);
+  $('rk').innerHTML=[[brl(tot),'prêmio total'],[brl(rat),`por cota (${b.cotas} cotas)`],[brl(liq),'líquido por cota',liq<0]].map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
+}
+function rCotas(b){
+  $('yl').textContent=year;const ps=parts(),cv=cotaPag(b),keys=MES.map((_,i)=>`${year}-${pad(i+1)}`);
+  const head=`<thead><tr><th>Cód.</th><th class="nm">Nome</th><th>Situação</th><th>Início</th><th>Saída</th>${MES.map(m=>`<th>${m}</th>`).join('')}</tr></thead>`;
+  const body=ps.map(([id,p])=>`<tr data-id="${esc(id)}"><td>${esc(p.codigo)}</td><td class="nm">${esc(p.nome)}</td><td><select data-f="status" ${edit?'':'disabled'} aria-label="Situação"><option value="ativo">Ativo</option><option value="desligado"${p.status==='desligado'?' selected':''}>Desligado</option></select></td><td><input type="month" data-f="inicio" value="${esc(p.inicio||'')}" ${edit?'':'disabled'} aria-label="Início"></td><td><input type="month" data-f="saida" value="${esc(p.saida||'')}" ${edit?'':'disabled'} aria-label="Saída"></td>${keys.map((k,i)=>{if(!active(p,k)&&!p.pagamentos?.[k])return'<td class="m"></td>';const y=!!p.pagamentos?.[k];const late=!y&&k<=thisKey;return`<td class="m"><button class="pay${y?' y':late?' n':''}" data-k="${k}" ${edit?'':'disabled'} aria-label="${MES[i]} ${y?'pago':'pendente'}">${y?'✓':late?'!':'·'}</button></td>`}).join('')}</tr>`).join('');
+  const foot=`<tfoot><tr><td></td><td class="nm">Pagos</td><td></td><td></td><td></td>${keys.map(k=>{const a=ps.filter(([,p])=>active(p,k)).length,y=ps.filter(([,p])=>p.pagamentos?.[k]).length;return`<td>${a||y?`${y}/${a}`:''}</td>`}).join('')}</tr></tfoot>`;
+  $('pt').innerHTML=head+(body?`<tbody>${body}</tbody>`:'<tbody><tr><td colspan="17" class="muted">Nenhum participante neste bolão.</td></tr></tbody>')+foot;
+  const allY=keys.reduce((s,k)=>s+ps.filter(([,p])=>p.pagamentos?.[k]).length,0);
+  const pend=keys.filter(k=>k<=thisKey).reduce((s,k)=>s+ps.filter(([,p])=>active(p,k)&&!p.pagamentos?.[k]).length,0);
+  $('pk').innerHTML=[[brl(allY*cv),`arrecadado em ${year}`],[String(pend),'cotas atrasadas até hoje',pend>0],[brl(pend*cv),'valor em atraso',pend>0]].map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
+}
+
+/* ---------- Estudo ---------- */
+const Cn=(n,k)=>{if(k<0||k>n)return 0;let r=1;for(let i=1;i<=k;i++)r=r*(n-k+i)/i;return r};
+const hyp=(K,k)=>Cn(K,k)*Cn(60-K,6-k)/Cn(60,6);
+const PRIM=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53,59];
+const pct=x=>(x*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+const nf=(x,d=2)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const decodeH=t=>String(t||'').split('\n').map(l=>l.trim().split(/\s+/).map(Number)).filter(a=>a.length>=7&&a[0]>0).map(a=>({c:a[0],d:a.slice(1,7),v:a[7]===1}));
+const encodeH=a=>a.map(x=>[x.c,...x.d,x.v?1:0].join(' ')).join('\n');
+function parseLines(lines){const out=new Map();for(const l of lines){let s=String(l??'');
+  let m=s.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/),v=false;if(m)v=(m[1]==='31'&&m[2]==='12')||(m[1]==='12'&&m[2]==='31');
+  const iso=s.match(/(\d{4})-(\d{2})-(\d{2})/);if(iso)v=iso[2]==='12'&&iso[3]==='31';
+  s=s.replace(/\d{1,2}\/\d{1,2}\/\d{2,4}/g,' ').replace(/\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?/g,' ');
+  const n=(s.match(/\d+/g)||[]).map(Number);if(n.length<7)continue;const c=n[0],d=n.slice(1,7);
+  if(c<1||c>99999||new Set(d).size!==6||d.some(x=>x<1||x>60))continue;out.set(c,{c,d:d.sort((a,b)=>a-b),v})}
+  return[...out.values()].sort((a,b)=>a.c-b.c)}
+const mergeH=(a,b)=>{const m=new Map(a.map(x=>[x.c,x]));for(const x of b)m.set(x.c,x);return[...m.values()].sort((x,y)=>x.c-y.c)};
+function staged(arr){stage=arr;$('hm').textContent=arr.length?`${arr.length} concursos lidos (do ${arr[0].c} ao ${arr.at(-1).c}; ${arr.filter(x=>x.v).length} da Mega da Virada). Confira e salve.`:'Não encontrei nenhuma linha com concurso + 6 dezenas.';$('hsv').disabled=!edit||!arr.length||!db}
+async function loadX(){if(window.XLSX)return window.XLSX;await new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});return window.XLSX}
+function sel(){if(per==='vir')return H.filter(x=>x.v);if(per!=='all')return H.slice(-+per);return H}
+function erfc(x){const t=1/(1+0.5*Math.abs(x));const r=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r}
+const chiP=(x,k)=>{const z=(Math.cbrt(x/k)-(1-2/(9*k)))/Math.sqrt(2/(9*k));return 0.5*erfc(z/Math.SQRT2)};
+const bars=(rows,mx)=>rows.map(([lb,o,e,tip])=>`<div class="hr" title="${esc(tip)}"><span>${lb}</span><div class="tr"><div class="fl" style="width:${Math.min(100,o/mx*100)}%"></div><div class="ex" style="left:${Math.min(100,e/mx*100)}%"></div></div><span>${pct(o)}</span></div>`).join('');
+function rEstudo(){
+  const n=H.length;
+  $('hs').textContent=n?`${n.toLocaleString('pt-BR')} concursos no histórico, do ${H[0].c} ao ${H.at(-1).c} (${H.filter(x=>x.v).length} da Mega da Virada).`:hLoaded?'Nenhum histórico ainda. Importe os resultados da Caixa para liberar as análises.':'Carregando histórico…';
+  if(!n&&hLoaded&&!$('imp').dataset.o){$('imp').open=true;$('imp').dataset.o=1}
+  for(const x of $('per').children)x.classList.toggle('on',x.dataset.p===per);
+  for(const x of $('fv').children)x.classList.toggle('on',x.dataset.v===fview);
+  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf'];
+  if(!S.length){for(const i of ids)$(i).innerHTML='';$('vd').textContent=n?'Nenhum concurso neste período.':'';$('rlo').textContent=$('rhi').textContent='';return}
+  // frequência e atraso
+  const f=Array(61).fill(0),last=Array(61).fill(-1);S.forEach((x,i)=>x.d.forEach(d=>{f[d]++;last[d]=i}));
+  const at=f.map((_,d)=>last[d]<0?S.length:S.length-1-last[d]);
+  const val=fview==='f'?f:at,vs=val.slice(1),lo=Math.min(...vs),hi=Math.max(...vs);
+  $('hv').innerHTML=Array.from({length:60},(_,i)=>{const d=i+1,p=hi>lo?(val[d]-lo)/(hi-lo)*90:0;return`<div class="hc${p>50?' dk':''}" style="--p:${p}%" title="${pad(d)}: sorteada ${f[d]} vez(es) · ${at[d]} concurso(s) sem sair"><span>${pad(d)}<small>${val[d]}</small></span></div>`}).join('');
+  $('rlo').textContent=fview==='f'?`${lo} vezes`:`${lo} concursos`;$('rhi').textContent=fview==='f'?`${hi} vezes`:`${hi} concursos sem sair`;
+  const E=S.length*6/60,chi=f.slice(1).reduce((s,o)=>s+(o-E)**2/E,0),p=chiP(chi,59);
+  const dmax=f.indexOf(hi===lo?f[1]:Math.max(...f.slice(1)),1),dmin=f.indexOf(Math.min(...f.slice(1)),1);
+  $('vd').innerHTML=E<5?`Só ${S.length} concurso(s) neste período: pouco para comparar frequências.`:`Cada dezena deveria sair ~${nf(E,1)} vezes. A mais sorteada (${pad(dmax)}, ${f[dmax]}x) e a menos (${pad(dmin)}, ${f[dmin]}x) ${p>0.05?'<b>estão dentro da variação normal do acaso</b>':'<b>fogem um pouco do esperado</b>'} (teste qui-quadrado aproximado, p = ${nf(p)}${p>0.05?'; acima de 0,05 = compatível com sorteio uniforme':'; com 60 dezenas e vários períodos, um desvio assim aparece às vezes por acaso'}).`;
+  // backtest em todo o histórico
+  const WN=100,st={q:{n:'6 mais quentes',h:Array(7).fill(0)},fr:{n:'6 mais frias',h:Array(7).fill(0)},at:{n:'6 mais atrasadas',h:Array(7).fill(0)}};
+  if(n>WN+20){const fw=Array(61).fill(0),lt=Array(61).fill(-1);
+    for(let t=0;t<n;t++){
+      if(t>=WN){const ord=Array.from({length:60},(_,i)=>i+1),dr=H[t].d;
+        const pick=(cmp)=>ord.slice().sort(cmp).slice(0,6);
+        const hit=g=>g.filter(x=>dr.includes(x)).length;
+        st.q.h[hit(pick((a,b)=>fw[b]-fw[a]||a-b))]++;st.fr.h[hit(pick((a,b)=>fw[a]-fw[b]||a-b))]++;
+        st.at.h[hit(pick((a,b)=>lt[a]-lt[b]||a-b))]++;
+        for(const d of H[t-WN].d)fw[d]--}
+      for(const d of H[t].d){fw[d]++;lt[d]=t}}
+    const N=n-WN,p4=hyp(6,4)+hyp(6,5)+hyp(6,6),sd=Math.sqrt(6*0.1*0.9*54/59/N);let flag=[];
+    const rows=Object.values(st).map(s=>{const m=s.h.reduce((a,c,k)=>a+c*k,0)/N,q=s.h[4]+s.h[5]+s.h[6],z=(m-0.6)/sd;if(Math.abs(z)>=2)flag.push(s.n);return`<tr><td>${s.n}</td><td>${N.toLocaleString('pt-BR')}</td><td>${nf(m)}</td><td>${q}</td></tr>`});
+    $('bt').innerHTML=`<thead><tr><th>Escolha</th><th>Concursos testados</th><th>Média de acertos</th><th>Quadra ou mais</th></tr></thead><tbody>${rows.join('')}<tr style="font-weight:700"><td>Puro acaso (esperado)</td><td>${N.toLocaleString('pt-BR')}</td><td>0,60</td><td>${nf(N*p4,1)}</td></tr></tbody>`;
+    $('btv').innerHTML=flag.length?`<b>${flag.join(', ')}</b> se ${flag.length>1?'afastaram':'afastou'} do acaso neste teste. Com várias estratégias testadas, isso pode acontecer por sorte; vale reavaliar quando entrarem novos concursos.`:`<b>Nenhuma estratégia acertou mais que o acaso</b>: as diferenças cabem na variação normal (menos de 2 desvios-padrão da média 0,60).`;
+  }else{$('bt').innerHTML='';$('btv').textContent=n?`O teste precisa de pelo menos ${WN+21} concursos no histórico.`:''}
+  // fechamento do bolão
+  const b=bo(),gs=b?games(b):[];$('fch').textContent=b?`O fechamento de “${b.nome}” no histórico`:'O fechamento no histórico';
+  if(gs.length){const dz=b.dezenas.map(Number),hh=Array(7).fill(0);let c4=0,q4=0,q5=0,q6=0;
+    for(const x of S){hh[x.d.filter(d=>dz.includes(d)).length]++;let best=0;for(const g of gs){const h=g.filter(d=>x.d.includes(d)).length;if(h===4)q4++;else if(h===5)q5++;else if(h===6)q6++;if(h>best)best=h}if(best>=4)c4++}
+    $('fk').innerHTML=[[S.length.toLocaleString('pt-BR'),'concursos analisados'],[`${c4} (${pct(c4/S.length)})`,'concursos com pelo menos uma quadra'],[`${q6} · ${q5} · ${q4}`,'senas · quinas · quadras no total'],[brl(S.length*gs.length*(+b.preco||0)),'custo, se jogado em todos',true]].map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
+    const mx=Math.max(...hh.map(c=>c/S.length),...[0,1,2,3,4,5,6].map(k=>hyp(25,k)));
+    $('fh').innerHTML=bars([0,1,2,3,4,5,6].map(k=>[`${k} de 6`,hh[k]/S.length,hyp(25,k),`${hh[k]} concursos · esperado ${pct(hyp(25,k))}`]),mx);
+  }else{$('fk').innerHTML='<p class="muted">Escolha as 25 dezenas deste bolão para ver o teste.</p>';$('fh').innerHTML=''}
+  // perfil
+  const prof=[['Quantos pares',d=>d%2===0,30],['Quantos de 1 a 31 (datas)',d=>d<=31,31],['Quantos primos',d=>PRIM.includes(d),17]];
+  $('pf').innerHTML=prof.map(([t,fn,K])=>{const c=Array(7).fill(0);for(const x of S)c[x.d.filter(fn).length]++;const mx=Math.max(...c.map(v=>v/S.length),...c.map((_,k)=>hyp(K,k)));
+    return`<div class="card"><h3>${t}</h3><div class="hist">${bars(c.map((v,k)=>[`${k}`,v/S.length,hyp(K,k),`${v} concursos · esperado ${pct(hyp(K,k))}`]),mx)}</div></div>`}).join('')+`<p class="muted" style="grid-column:1/-1">Barra = concursos reais do período; traço = proporção esperada por puro acaso. Barras e traços próximos indicam que os sorteios seguem o acaso.</p>`;
+}
+$('per').addEventListener('click',e=>{const x=e.target.closest('button');if(x){per=x.dataset.p;rEstudo()}});
+$('fv').addEventListener('click',e=>{const x=e.target.closest('button');if(x){fview=x.dataset.v;rEstudo()}});
+$('hp').addEventListener('click',()=>staged(parseLines($('ht').value.split(/\r?\n/))));
+$('hf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('hm').textContent='Lendo arquivo…';
+  try{if(/\.xlsx?$/i.test(f.name)){const X=await loadX(),wb=X.read(await f.arrayBuffer(),{type:'array'});let rows=[];for(const nm of wb.SheetNames)rows=rows.concat(X.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:false}));staged(parseLines(rows.map(r=>(r||[]).join(' '))))}
+  else staged(parseLines((await f.text()).split(/\r?\n/).map(l=>l.replace(/[;\t]/g,' '))))}catch(err){$('hm').textContent='Não consegui ler esse arquivo. Tente colar as linhas no campo de texto.'}});
+$('hsv').addEventListener('click',async()=>{if(!db||!stage)return;const all=mergeH(H,stage);$('hsv').disabled=true;
+  try{await db.doc('historico/megasena').set({txt:encodeH(all),atualizado:new Date().toLocaleDateString('pt-BR')});stage=null;$('ht').value='';$('hm').textContent=`Histórico salvo: ${all.length} concursos.`}catch(err){$('hm').textContent=err?.code==='quota_exceeded'?'O histórico ficou grande demais para salvar.':'Não foi possível salvar o histórico.';$('hsv').disabled=false}});
+
+/* ---------- Cotas do bolão ---------- */
+const cotistas=()=>Object.entries(L).filter(([,c])=>c.bolao===cur).sort((a,b)=>(a[1].criado||0)-(b[1].criado||0));
+function msgText(b){const cs=cotistas(),cv=cotaPag(b);const sold=cs.reduce((s,[,c])=>s+(+c.cotas||0),0),paid=cs.filter(([,c])=>c.pago).reduce((s,[,c])=>s+(+c.cotas||0),0);
+  const cap=(+b.cotas||0)-(b.adminGratis?1:0),free=Math.max(0,cap-sold);
+  const lines=cs.map(([,c],i)=>`${i+1}. ${c.nome} — ${c.cotas} cota${c.cotas>1?'s':''} ${c.pago?'✅':'⚠️'}`);
+  return `${(b.anuncio||'').trim()}${b.anuncio?'\n\n':''}📋 *Participantes*\n${lines.join('\n')||'(ainda sem participantes)'}\n\n✅ Pagas: ${paid} cota${paid===1?'':'s'}\n⚠️ Falta pagar: ${sold-paid} cota${sold-paid===1?'':'s'}\n🎟️ Restam: ${free} de ${cap} cota${cap===1?'':'s'}${free===0?' — *esgotado!*':''}`}
+function rLista(b){
+  const cs=cotistas(),cv=cotaPag(b),sold=cs.reduce((s,[,c])=>s+(+c.cotas||0),0),paid=cs.filter(([,c])=>c.pago).reduce((s,[,c])=>s+(+c.cotas||0),0);
+  const cap=(+b.cotas||0)-(b.adminGratis?1:0),free=cap-sold;
+  $('lk').innerHTML=[[`${sold} / ${cap}`,'cotas reservadas'+(b.adminGratis?' (+1 do ADM)':'')],[brl(paid*cv),`recebido · ${paid} cota(s) paga(s)`],[brl((sold-paid)*cv),`falta receber · ${sold-paid} cota(s)`,sold>paid],[free<0?`${-free} a mais`:String(free),free<0?'cotas além do limite':'cotas livres',free<0]]
+    .map(([v,s,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${s}</span></div>`).join('');
+  $('lt').textContent=`Cotas de ${brl(cv)} — ${b.nome}`;
+  const cells=[];if(b.adminGratis)cells.push('<span class="a" title="Cota do ADM">ADM</span>');let k=1;
+  for(const [,c] of cs)for(let i=0;i<(+c.cotas||0);i++)cells.push(`<span class="${c.pago?'y':'n'}" title="${esc(c.nome)}">${k++}</span>`);
+  while(cells.length<(+b.cotas||0))cells.push(`<span title="Livre">${k++}</span>`);$('tk').innerHTML=cells.join('');
+  $('cl').innerHTML=cs.map(([id,c])=>`<div class="ct" data-id="${esc(id)}"><button class="em" data-a="pg" ${edit?'':'disabled'} aria-label="${c.pago?'Pago, tocar para marcar como pendente':'Pendente, tocar para marcar como pago'}">${c.pago?'✅':'⚠️'}</button><span class="nm2">${esc(c.nome)}</span><span class="stp">${edit?`<button data-a="m" aria-label="Menos uma cota">−</button>`:''}<b>${+c.cotas} cota${+c.cotas>1?'s':''}</b>${edit?`<button data-a="p" aria-label="Mais uma cota">+</button>`:''}</span><span class="vl">${brl((+c.cotas||0)*cv)}</span>${edit?`<button class="rm${rmArm===id?' cf':''}" data-a="rm" aria-label="Remover">${rmArm===id?'Sim?':'✕'}</button>`:'<span></span>'}</div>`).join('')||'<p class="muted">Nenhum participante ainda.</p>';
+  $('lf').hidden=!edit||!db;$('ans').hidden=!edit||!db;$('an').readOnly=!edit;
+  if(document.activeElement!==$('an'))$('an').value=b.anuncio||'';
+  const t=msgText(b);$('mp').textContent=t;$('mw').href='https://wa.me/?text='+encodeURIComponent(t);
+}
+async function saveC(id,data){if(!db)return;try{await db.doc('cotistas/'+id).update(data);msg('Salvo.')}catch(e){msg('Não foi possível salvar agora.')}}
+$('lf').addEventListener('submit',async e=>{e.preventDefault();if(!db||!cur)return;const n=$('lN').value.trim(),q=Math.max(1,parseInt($('lQ').value,10)||1);if(!n)return;
+  const b=bo(),cap=(+b.cotas||0)-(b.adminGratis?1:0),sold=cotistas().reduce((s,[,c])=>s+(+c.cotas||0),0);
+  try{await db.collection('cotistas').add({bolao:cur,nome:n,cotas:q,pago:$('lP').checked,criado:Date.now()});$('lN').value='';$('lQ').value=1;$('lP').checked=false;$('lm').textContent=sold+q>cap?`${n} adicionado, mas o bolão passou do limite de ${cap} cotas.`:`${n} adicionado.`;$('lN').focus()}catch(err){$('lm').textContent='Não foi possível adicionar.'}});
+$('cl').addEventListener('click',e=>{const bt=e.target.closest('button[data-a]');if(!bt||!edit)return;const id=bt.closest('.ct').dataset.id,c=L[id];if(!c)return;const a=bt.dataset.a;
+  if(a==='pg')saveC(id,{pago:!c.pago});else if(a==='p')saveC(id,{cotas:(+c.cotas||0)+1});else if(a==='m'){if((+c.cotas||0)>1)saveC(id,{cotas:c.cotas-1})}
+  else if(a==='rm'){if(rmArm===id){rmArm=null;db.doc('cotistas/'+id).delete().then(()=>msg('Participante removido.'),()=>msg('Não foi possível remover.'))}else{rmArm=id;rLista(bo());setTimeout(()=>{if(rmArm===id){rmArm=null;rLista(bo())}},4000)}}});
+$('ans').addEventListener('click',()=>save('boloes/'+cur,{anuncio:$('an').value}));
+$('an').addEventListener('input',()=>{const b=bo();if(!b)return;const t=msgText({...b,anuncio:$('an').value});$('mp').textContent=t;$('mw').href='https://wa.me/?text='+encodeURIComponent(t)});
+$('mc').addEventListener('click',()=>navigator.clipboard.writeText($('mp').textContent).then(()=>$('mcm').textContent='Mensagem copiada: é só colar no grupo.',()=>$('mcm').textContent='Não consegui copiar; selecione o texto acima.'));
+
+async function save(path,data){if(!db){msg('Sem conexão com o banco: alteração não salva.');return false}
+  try{await db.doc(path).update(data);msg('Salvo.');return true}catch(e){if(e?.code==='invalid_argument'){edit=false;render();msg('Você só tem acesso de leitura a este bolão.')}else msg('Não foi possível salvar agora. Tente de novo.');return false}}
+
+$('sel').addEventListener('change',e=>{cur=e.target.value;render()});
+$('cf').addEventListener('submit',e=>{e.preventDefault();save('boloes/'+cur,{nome:$('cNome').value.trim()||'Bolão',cotas:Math.max(2,+$('cCotas').value||2),preco:Math.max(0,+$('cPreco').value||0),adminGratis:$('cAdm').checked})});
+$('sug').addEventListener('click',()=>{const out=[];for(let f=0;f<5;f++){const band=Array.from({length:12},(_,i)=>f*12+i+1);for(let k=0;k<5;k++){const u=new Uint32Array(1);crypto.getRandomValues(u);out.push(band.splice(u[0]%band.length,1)[0])}}out.sort((a,b)=>a-b);[...$('dz').children].forEach((el,i)=>{el.value=pad(out[i]);el.className=''});$('dzm').textContent='Sugestão pronta: confira e clique em Salvar dezenas.'});
+$('sdz').addEventListener('click',()=>{const els=[...$('dz').children],v=els.map(el=>parseInt(el.value,10));let ok=true;const seen=new Set();
+  els.forEach((el,i)=>{const bad=!(v[i]>=1&&v[i]<=60)||seen.has(v[i]);seen.add(v[i]);el.classList.toggle('bad',bad);if(bad)ok=false});
+  if(!ok){$('dzm').textContent='Preencha 25 dezenas diferentes, de 1 a 60.';return}
+  $('dzm').textContent='';save('boloes/'+cur,{dezenas:v})});
+$('opr').addEventListener('change',e=>{onlyWin=e.target.checked;rJogos(bo())});
+const listText=()=>{const b=bo();return games(b).map((g,i)=>`Jogo ${i+1}: ${g.map(pad).join(' ')}`).join('\n')};
+$('cpy').addEventListener('click',()=>{const b=bo();if(!b)return;navigator.clipboard.writeText(`${b.nome} — ${W.length} jogos\n`+listText()).then(()=>$('cpm').textContent='Jogos copiados.',()=>$('cpm').textContent='Não consegui copiar; selecione os jogos na tela.')});
+$('dl').addEventListener('click',async()=>{const b=bo();if(!b||!dl)return;const csv='jogo;d1;d2;d3;d4;d5;d6\n'+games(b).map((g,i)=>[i+1,...g].join(';')).join('\n');try{await dl.save({filename:`${String(b.nome).replace(/[^\p{L}\d _-]/gu,'')} jogos.csv`,data:csv});$('cpm').textContent='Arquivo enviado para download.'}catch(e){$('cpm').textContent='Download não concluído.'}});
+async function addHist(c,d){if(!(db&&hLoaded&&c>0&&d.length===6))return;const sd=d.slice().sort((a,b)=>a-b);if(H.some(x=>x.c===c&&x.d.join()===sd.join()))return;
+  const old=H.find(x=>x.c===c);try{await db.doc('historico/megasena').set({txt:encodeH(mergeH(H,[{c,d:sd,v:old?old.v:(now.getMonth()===11&&now.getDate()===31)}])),atualizado:new Date().toLocaleDateString('pt-BR')});$('sm').textContent=`Concurso ${c} completo e adicionado ao histórico.`}catch(err){$('sm').textContent='Sorteio salvo, mas não entrou no histórico.'}}
+function rSorteio(b){
+  const r=res(b)||[],dz=(b.dezenas||[]).map(Number),els=[...$('sb').children];
+  if(!document.activeElement?.closest('#sb')){els.forEach((el,i)=>{el.value=r[i]?pad(r[i]):'';el.className=r[i]?(dz.includes(r[i])?'in':'out'):''})}
+  if(document.activeElement!==$('sC'))$('sC').value=b.concurso||'';
+  $('mini').innerHTML=dz.length===25?dz.map(x=>`<span class="${r.includes(x)?'h':''}">${pad(x)}</span>`).join(''):'<p class="muted">Este bolão ainda não tem as 25 dezenas.</p>';
+  if(!r.length){$('ss').innerHTML='<p class="muted">Nenhuma dezena sorteada ainda.</p>';return}
+  const inn=r.filter(x=>dz.includes(x)).length,gs=games(b).map((g,i)=>({i,g,h:g.filter(x=>r.includes(x)).length})),t=tally(b);
+  const top=gs.filter(x=>x.h>=Math.max(2,Math.max(...gs.map(y=>y.h)))).sort((a,c)=>c.h-a.h).slice(0,8);
+  $('ss').innerHTML=`<p style="font-size:18px"><b>${inn} de ${r.length}</b> dezena(s) sorteada(s) estão nas 25.</p><p class="num" style="font-size:22px">${t[6]} sena · ${t[5]} quina · ${t[4]} quadra · ${t[3]} terno</p>${top.length?`<p class="muted" style="margin-bottom:0">Jogos com mais acertos até agora:</p><div class="tops">${top.map(x=>`<div class="g w"><i>${pad(x.i+1)}</i>${x.g.map(d=>r.includes(d)?`<u>${pad(d)}</u>`:pad(d)).join(' ')}<s>${x.h}</s></div>`).join('')}</div>`:''}`;
+}
+async function saveSorteio(){if(!cur)return;const els=[...$('sb').children],vals=[];let bad=false;const seen=new Set();
+  els.forEach(el=>{const t=el.value.trim();el.classList.remove('bad');if(!t)return;const v=parseInt(t,10);if(!(v>=1&&v<=60)||seen.has(v)){el.classList.add('bad');bad=true;return}seen.add(v);vals.push(v)});
+  if(bad){$('sm').textContent='Dezena inválida ou repetida (use de 01 a 60).';return}
+  {const dz=(bo()?.dezenas||[]).map(Number);els.forEach(el=>{if(el.classList.contains('bad'))return;const v=parseInt(el.value,10);el.className=v?(dz.includes(v)?'in':'out'):'';if(v)el.value=String(v).padStart(2,'0')})}
+  const b=bo(),same=JSON.stringify(vals)===JSON.stringify(res(b)||[])&&$('sC').value.trim()===(b.concurso||'');if(same)return;
+  const ok=await save('boloes/'+cur,{resultado:vals,concurso:$('sC').value.trim()});if(ok){$('sm').textContent=vals.length?`${vals.length} de 6 dezenas lançadas.`:'';addHist(parseInt($('sC').value,10),vals)}}
+$('sb').addEventListener('input',e=>{const el=e.target;el.value=el.value.replace(/\D/g,'').slice(0,2);if(el.value.length===2&&el.nextElementSibling)el.nextElementSibling.focus()});
+$('sb').addEventListener('change',saveSorteio);$('sC').addEventListener('change',saveSorteio);
+$('sb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
+let clrArm=false;$('sL').addEventListener('click',async()=>{if(!clrArm){clrArm=true;$('sL').textContent='Confirmar limpeza?';setTimeout(()=>{clrArm=false;$('sL').textContent='Limpar sorteio'},4000);return}
+  clrArm=false;$('sL').textContent='Limpar sorteio';[...$('sb').children].forEach(el=>{el.value='';el.className=''});$('sC').value='';if(await save('boloes/'+cur,{resultado:[],concurso:''}))$('sm').textContent='Sorteio limpo.'});
+$('rt').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save('boloes/'+cur,{premios:{[k]:Math.max(0,+e.target.value||0)}})});
+$('pt').addEventListener('click',e=>{const bt=e.target.closest('.pay');if(!bt||!edit)return;const id=bt.closest('tr').dataset.id,k=bt.dataset.k,y=!P[id]?.pagamentos?.[k];save('participantes/'+id,{pagamentos:{[k]:y}})});
+$('pt').addEventListener('change',e=>{const f=e.target.dataset.f;if(!f)return;const id=e.target.closest('tr').dataset.id;save('participantes/'+id,{[f]:e.target.value})});
+$('yp').addEventListener('click',()=>{year--;rCotas(bo())});$('yn').addEventListener('click',()=>{year++;rCotas(bo())});
+$('af').addEventListener('submit',async e=>{e.preventDefault();if(!db||!cur)return;const n=$('aN').value.trim();if(!n)return;
+  const cod=Math.max(0,...Object.values(P).filter(p=>p.bolao===cur).map(p=>+p.codigo||0))+1;
+  try{await db.collection('participantes').add({bolao:cur,codigo:cod,nome:n,status:'ativo',inicio:$('aI').value||thisKey,saida:'',pagamentos:{}});$('aN').value='';msg('Participante adicionado.')}catch(err){msg('Não foi possível adicionar.')}});
+$('nb').addEventListener('click',async()=>{if(!db)return;const id='b'+Date.now().toString(36);
+  try{await db.doc('boloes/'+id).set({nome:'Novo bolão',cotas:20,preco:6,adminGratis:true,dezenas:[],resultado:[],concurso:'',premios:{}});cur=id;location.hash='#jogos';msg('Bolão criado: escolha as 25 dezenas.')}catch(e){msg('Não foi possível criar o bolão.')}});
+window.addEventListener('hashchange',route);route();render();
+
+(async()=>{
+  const cl=window.claude;if(!cl?.use){msg('Não foi possível carregar o app. Verifique a internet.');return}
+  const [d,u,dw]=await Promise.all([cl.use('db'),cl.use('user'),cl.use('downloads')]);
+  db=d;dl=dw;$('dl').hidden=!dw;
+  if(u){try{const w=await u.can?.('data.write');if(w===false)edit=false}catch(e){}}
+  if(!db){msg('Não foi possível conectar ao banco de dados. Entre na sua conta para ver os bolões.');edit=false;render();return}
+  let got=0;const timer=setTimeout(()=>{if(got<2)msg('Os dados estão demorando para chegar; podem estar desatualizados.')},10000);
+  const done=s=>{got++;if(got>=2){clearTimeout(timer);msg(edit?'Dados sincronizados. Alterações são salvas na hora.':'Modo leitura: só o organizador altera os dados.')}};
+  let bF=false,pF=false;
+  db.collection('boloes').onSnapshot(s=>{B={};for(const x of s.docs)B[x.id]=x.data();if(!s.metadata.fromCache&&!bF){bF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar os bolões.')});
+  db.doc('historico/megasena').onSnapshot(x=>{H=x.exists?decodeH(x.data().txt):[];if(!x.metadata.fromCache)hLoaded=true;rEstudo()},e=>{hLoaded=true;rEstudo()});
+  db.collection('cotistas').onSnapshot(s=>{L={};for(const x of s.docs)L[x.id]=x.data();const b=bo();if(b)rLista(b)},e=>msg('Erro ao carregar as cotas.'));
+  db.collection('participantes').onSnapshot(s=>{P={};for(const x of s.docs)P[x.id]=x.data();if(!s.metadata.fromCache&&!pF){pF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar os participantes.')});
+})();
+}
+</script>
+</body></html>
