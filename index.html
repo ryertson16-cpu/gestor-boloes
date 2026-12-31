@@ -185,6 +185,9 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;paddin
 <div class="qg" id="qg"></div><div class="kp qk" id="qk" style="margin-top:16px"></div><p class="verd" id="qv"></p>
 <h3 style="margin-top:18px">Como as 6 sorteadas se espalham</h3><p class="muted">Ex.: 3-2-1-0 = 3 dezenas num quadrante, 2 em outro, 1 em outro e nenhuma no último.</p>
 <div class="scroll"><table class="qt" id="qt"></table></div><p class="muted" id="qb" style="margin-top:12px"></p></div>
+<div class="card" id="pcard"><h3>Pares e ímpares</h3><p class="muted">Quantas das 6 sorteadas são ímpares (e quantas são pares) em cada concurso, comparado com a conta de probabilidade. Entre 1 e 60 há 30 pares e 30 ímpares.</p>
+<div class="kp qk" id="pk2"></div><p class="verd" id="pv"></p>
+<div class="scroll" style="margin-top:12px"><table class="qt" id="ptb"></table></div><p class="muted" id="pb" style="margin-top:12px"></p></div>
 <div class="card"><h3 id="fch">O fechamento deste bolão no histórico</h3><div class="kp" id="fk"></div><p class="muted" style="margin-top:14px">Quantas das 6 sorteadas caíram nas 25 dezenas (barra = concursos reais; traço = o esperado por puro acaso):</p><div class="hist" id="fh"></div></div>
 <div class="pf" id="pf"></div>
 </div></section>
@@ -372,13 +375,24 @@ function rQuad(S){const b=bo(),dz=(b&&Array.isArray(b.dezenas)&&b.dezenas.length
   const empty=S.filter(x=>new Set(x.d.map(QD)).size<4).length,top3=['3-2-1-0','2-2-1-1','3-1-1-1'].reduce((s,k)=>s+(ob[k]||0),0);
   $('qb').textContent=`Em ${pct(empty/S.length)} dos concursos algum quadrante ficou vazio (o acaso dá ${pct(1-(th['2-2-1-1']+th['3-1-1-1']))}). Os padrões 3-2-1-0, 2-2-1-1 e 3-1-1-1 somam ${pct(top3/S.length)} dos sorteios. Os quadrantes não indicam onde vai sair; servem para equilibrar as 25 dezenas e evitar jogos com distribuição rara.`+(gs.length?` Dos ${gs.length} jogos deste bolão, ${['3-2-1-0','2-2-1-1','3-1-1-1'].reduce((s,k)=>s+(gp[k]||0),0)} estão nesses três padrões.`:'');
 }
+
+function rPar(S){if(!S.length)return;const b=bo(),dz=(b&&Array.isArray(b.dezenas)&&b.dezenas.length===25)?b.dezenas.map(Number):[],gs=games(b||{});
+  const th=k=>Cn(30,k)*Cn(30,6-k)/Cn(60,6),o=Array(7).fill(0),g=Array(7).fill(0);S.forEach(x=>o[x.d.filter(d=>d%2).length]++);gs.forEach(x=>g[x.filter(d=>d%2).length]++);
+  const n=S.length,chi=o.reduce((s,v,k)=>s+(v-th(k)*n)**2/(th(k)*n),0),p=chiP(chi,6),odd=S.reduce((s,x)=>s+x.d.filter(d=>d%2).length,0);
+  const bal=o[2]+o[3]+o[4],ext=o[0]+o[1]+o[5]+o[6];
+  $('pk2').innerHTML=[[pct(odd/(n*6)),'das dezenas sorteadas foram ímpares (esperado 50%)'],[pct(bal/n),`concursos com 2, 3 ou 4 ímpares (acaso: ${pct(th(2)+th(3)+th(4))})`],[pct(o[3]/n),`deram 3 ímpares e 3 pares (acaso: ${pct(th(3))})`]].concat(dz.length?[[`${dz.filter(d=>d%2).length} / ${dz.filter(d=>d%2==0).length}`,'ímpares / pares nas 25 do bolão']]:[]).map(([v,t])=>`<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
+  $('pv').innerHTML=p<0.05?`Neste período a mistura fugiu um pouco do esperado (p = ${nf(p,2)}); com vários períodos para olhar, isso acontece às vezes por acaso.`:`<b>O sorteio segue a probabilidade</b> neste período (p = ${nf(p,2)}).`;
+  const mx=Math.max(...o,1);
+  $('ptb').innerHTML=`<thead><tr><th>Ímpares × pares</th><th class="n">Concursos</th><th class="n">Esperado</th><th class="n">Chance</th><th style="width:30%"></th>${gs.length?'<th class="n">Jogos do bolão</th>':''}</tr></thead><tbody>`+[3,2,4,1,5,0,6].map(k=>`<tr><td>${k} × ${6-k}</td><td class="n">${o[k].toLocaleString('pt-BR')}</td><td class="n">${nf(th(k)*n,0)}</td><td class="n">${pct(th(k))}</td><td><div class="qbar" style="width:${o[k]/mx*100}%"></div></td>${gs.length?`<td class="n">${g[k]}</td>`:''}</tr>`).join('')+'</tbody>';
+  $('pb').textContent=`Jogos só de pares ou só de ímpares saíram ${o[0]+o[6]} vez(es) em ${n.toLocaleString('pt-BR')} concursos. A mistura de pares e ímpares não muda a chance de um jogo acertar: todas as combinações têm a mesma chance. Ela serve para evitar jogos que muita gente faz e conferir se o bolão está equilibrado.`+(gs.length?` Dos ${gs.length} jogos deste bolão, ${g[2]+g[3]+g[4]} têm 2, 3 ou 4 ímpares.`:'');
+}
 function rEstudo(){
   const n=H.length;
   $('hs').textContent=n?`${n.toLocaleString('pt-BR')} concursos no histórico, do ${H[0].c} ao ${H.at(-1).c} (${H.filter(x=>x.v).length} da Mega da Virada).`:hLoaded?'Nenhum histórico ainda. Importe os resultados da Caixa para liberar as análises.':'Carregando histórico…';
   if(!n&&hLoaded&&!$('imp').dataset.o){$('imp').open=true;$('imp').dataset.o=1}
   for(const x of $('per').children)x.classList.toggle('on',x.dataset.p===per);
   for(const x of $('fv').children)x.classList.toggle('on',x.dataset.v===fview);
-  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb'];rQuad(S);
+  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb','pk2','pv','ptb','pb'];rQuad(S);rPar(S);
   if(!S.length){for(const i of ids)$(i).innerHTML='';$('vd').textContent=n?'Nenhum concurso neste período.':'';$('rlo').textContent=$('rhi').textContent='';return}
   // frequência e atraso
   const f=Array(61).fill(0),last=Array(61).fill(-1);S.forEach((x,i)=>x.d.forEach(d=>{f[d]++;last[d]=i}));
