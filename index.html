@@ -581,7 +581,8 @@ window.addEventListener('hashchange',()=>{route();if(location.hash==='#comprovan
   const done=s=>{got++;if(got>=2){clearTimeout(timer);msg(edit?'Dados sincronizados. Alterações são salvas na hora.':'Modo leitura: só o organizador altera os dados.')}};
   let bF=false,pF=false;
   db.collection('boloes').onSnapshot(s=>{B={};for(const x of s.docs)B[x.id]=x.data();if(!s.metadata.fromCache&&!bF){bF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar os bolões.')});
-  db.doc('historico/megasena').onSnapshot(x=>{H=x.exists?decodeH(x.data().txt):[];if(!x.metadata.fromCache)hLoaded=true;rEstudo()},e=>{hLoaded=true;rEstudo()});
+  const hFile=()=>fetch('historico.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const a=decodeH(t);if(a.length>H.length){H=a;rEstudo()}}).catch(()=>{});
+  db.doc('historico/megasena').onSnapshot(x=>{H=x.exists?decodeH(x.data().txt):[];if(!x.metadata.fromCache)hLoaded=true;rEstudo();hFile()},e=>{hLoaded=true;rEstudo();hFile()});
   db.collection('comprovantes').onSnapshot(s=>{CP={};for(const x of s.docs)CP[x.id]=x.data();render()},e=>{});
   db.collection('cotistas').onSnapshot(s=>{L={};for(const x of s.docs)L[x.id]=x.data();if(!s.metadata.fromCache&&!pF){pF=true;done()}render()},e=>{clearTimeout(timer);msg('Erro ao carregar as cotas.')});
 })();
