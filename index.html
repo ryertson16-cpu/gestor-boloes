@@ -176,6 +176,15 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;paddin
 <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">Frequência das dezenas</h3><div class="seg" id="fv"><button data-v="f" class="on">Vezes sorteada</button><button data-v="a">Atraso</button></div></div>
 <div class="hv" id="hv"></div><div class="ramp"><span id="rlo"></span><i></i><span id="rhi"></span></div><p class="verd" id="vd"></p></div>
 <div class="card"><h3>Dezenas quentes, frias ou atrasadas acertam mais?</h3><p class="muted">Para cada concurso do histórico, simulo um jogo de 6 escolhido só com o que se sabia antes dele e confiro com o resultado real. Base: as 100 extrações anteriores.</p><div class="scroll"><table id="bt"></table></div><p class="verd" id="btv"></p></div>
+<style>.qg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px;max-width:520px}.qg span{aspect-ratio:1.25;display:grid;place-items:center;border-radius:5px;font:700 clamp(11px,1.7vw,15px) "Barlow Condensed",sans-serif;color:var(--ink)}
+.qg .q1{background:color-mix(in srgb,#209869 22%,var(--paper))}.qg .q2{background:color-mix(in srgb,#2f6fb3 22%,var(--paper))}.qg .q3{background:color-mix(in srgb,#c98a12 24%,var(--paper))}.qg .q4{background:color-mix(in srgb,#9a4fb0 22%,var(--paper))}
+.qg span.mk{outline:2.5px solid var(--ink);outline-offset:-2.5px}
+.qt{width:100%;border-collapse:collapse;font-size:15px}.qt th,.qt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}.qt td.n{text-align:right;font-variant-numeric:tabular-nums}.qt tr.mine td{font-weight:700}
+.qbar{height:10px;border-radius:5px;background:#209869;min-width:2px}.qk .k b{font-size:clamp(24px,3vw,32px)}</style>
+<div class="card" id="qcard"><h3>Quadrantes do volante</h3><p class="muted">O volante (6 linhas × 10 colunas) dividido em 4 quadrantes de 15 dezenas: Q1 em cima à esquerda, Q2 em cima à direita, Q3 embaixo à esquerda, Q4 embaixo à direita. Dezenas com contorno são as 25 do bolão aberto.</p>
+<div class="qg" id="qg"></div><div class="kp qk" id="qk" style="margin-top:16px"></div><p class="verd" id="qv"></p>
+<h3 style="margin-top:18px">Como as 6 sorteadas se espalham</h3><p class="muted">Ex.: 3-2-1-0 = 3 dezenas num quadrante, 2 em outro, 1 em outro e nenhuma no último.</p>
+<div class="scroll"><table class="qt" id="qt"></table></div><p class="muted" id="qb" style="margin-top:12px"></p></div>
 <div class="card"><h3 id="fch">O fechamento deste bolão no histórico</h3><div class="kp" id="fk"></div><p class="muted" style="margin-top:14px">Quantas das 6 sorteadas caíram nas 25 dezenas (barra = concursos reais; traço = o esperado por puro acaso):</p><div class="hist" id="fh"></div></div>
 <div class="pf" id="pf"></div>
 </div></section>
@@ -345,13 +354,31 @@ function sel(){if(per==='vir')return H.filter(x=>x.v);if(per!=='all')return H.sl
 function erfc(x){const t=1/(1+0.5*Math.abs(x));const r=t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r}
 const chiP=(x,k)=>{const z=(Math.cbrt(x/k)-(1-2/(9*k)))/Math.sqrt(2/(9*k));return 0.5*erfc(z/Math.SQRT2)};
 const bars=(rows,mx)=>rows.map(([lb,o,e,tip])=>`<div class="hr" title="${esc(tip)}"><span>${lb}</span><div class="tr"><div class="fl" style="width:${Math.min(100,o/mx*100)}%"></div><div class="ex" style="left:${Math.min(100,e/mx*100)}%"></div></div><span>${pct(o)}</span></div>`).join('');
+
+const QD=n=>{const r=Math.floor((n-1)/10),c=(n-1)%10;return r<3?(c<5?1:2):(c<5?3:4)};
+const qpat=d=>{const k=[0,0,0,0];d.forEach(x=>k[QD(x)-1]++);return k.sort((a,b)=>b-a).join('-')};
+let QTH=null;function qth(){if(QTH)return QTH;QTH={};const tot=Cn(60,6);for(let a=0;a<=6;a++)for(let b=0;a+b<=6;b++)for(let c=0;a+b+c<=6;c++){const d=6-a-b-c,k=[a,b,c,d].sort((x,y)=>y-x).join('-');QTH[k]=(QTH[k]||0)+Cn(15,a)*Cn(15,b)*Cn(15,c)*Cn(15,d)/tot}return QTH}
+function rQuad(S){const b=bo(),dz=(b&&Array.isArray(b.dezenas)&&b.dezenas.length===25)?b.dezenas.map(Number):[];
+  $('qg').innerHTML=Array.from({length:60},(_,i)=>`<span class="q${QD(i+1)}${dz.includes(i+1)?' mk':''}" title="${pad(i+1)} · Q${QD(i+1)}">${pad(i+1)}</span>`).join('');
+  if(!S.length){$('qk').innerHTML=$('qt').innerHTML=$('qv').textContent=$('qb').textContent='';return}
+  const t=[0,0,0,0,0];S.forEach(x=>x.d.forEach(d=>t[QD(d)]++));const E=S.length*1.5,chi=[1,2,3,4].reduce((s,i)=>s+(t[i]-E)**2/E,0),p=chiP(chi,3);
+  const mine=dz.length?[1,2,3,4].map(i=>dz.filter(x=>QD(x)===i).length):null;
+  $('qk').innerHTML=[1,2,3,4].map(i=>`<div class="k"><b>${t[i].toLocaleString('pt-BR')}</b><span>Q${i}: dezenas sorteadas (esperado ${Math.round(E).toLocaleString('pt-BR')})${mine?` · bolão tem ${mine[i-1]}`:''}</span></div>`).join('');
+  $('qv').innerHTML=p<0.05?`Neste período um quadrante fugiu do esperado (p = ${nf(p,2)}). Com vários períodos para olhar, isso acontece às vezes por acaso.`:`<b>Nenhum quadrante é favorecido</b> neste período (p = ${nf(p,2)}): as diferenças são do tamanho do acaso.`;
+  const th=qth(),ob={};S.forEach(x=>{const k=qpat(x.d);ob[k]=(ob[k]||0)+1});
+  const gs=games(b||{}),gp={};gs.forEach(g=>{const k=qpat(g);gp[k]=(gp[k]||0)+1});
+  const ks=Object.keys(th).sort((a,b)=>th[b]-th[a]),mx=Math.max(...ks.map(k=>ob[k]||0),1);
+  $('qt').innerHTML=`<thead><tr><th>Distribuição</th><th class="n">Concursos</th><th class="n">Esperado</th><th class="n">Chance</th><th style="width:30%"></th>${gs.length?'<th class="n">Jogos do bolão</th>':''}</tr></thead><tbody>`+ks.map(k=>`<tr><td>${k}</td><td class="n">${(ob[k]||0).toLocaleString('pt-BR')}</td><td class="n">${nf(th[k]*S.length,0)}</td><td class="n">${pct(th[k])}</td><td><div class="qbar" style="width:${(ob[k]||0)/mx*100}%"></div></td>${gs.length?`<td class="n">${gp[k]||0}</td>`:''}</tr>`).join('')+'</tbody>';
+  const empty=S.filter(x=>new Set(x.d.map(QD)).size<4).length,top3=['3-2-1-0','2-2-1-1','3-1-1-1'].reduce((s,k)=>s+(ob[k]||0),0);
+  $('qb').textContent=`Em ${pct(empty/S.length)} dos concursos algum quadrante ficou vazio (o acaso dá ${pct(1-(th['2-2-1-1']+th['3-1-1-1']))}). Os padrões 3-2-1-0, 2-2-1-1 e 3-1-1-1 somam ${pct(top3/S.length)} dos sorteios. Os quadrantes não indicam onde vai sair; servem para equilibrar as 25 dezenas e evitar jogos com distribuição rara.`+(gs.length?` Dos ${gs.length} jogos deste bolão, ${['3-2-1-0','2-2-1-1','3-1-1-1'].reduce((s,k)=>s+(gp[k]||0),0)} estão nesses três padrões.`:'');
+}
 function rEstudo(){
   const n=H.length;
   $('hs').textContent=n?`${n.toLocaleString('pt-BR')} concursos no histórico, do ${H[0].c} ao ${H.at(-1).c} (${H.filter(x=>x.v).length} da Mega da Virada).`:hLoaded?'Nenhum histórico ainda. Importe os resultados da Caixa para liberar as análises.':'Carregando histórico…';
   if(!n&&hLoaded&&!$('imp').dataset.o){$('imp').open=true;$('imp').dataset.o=1}
   for(const x of $('per').children)x.classList.toggle('on',x.dataset.p===per);
   for(const x of $('fv').children)x.classList.toggle('on',x.dataset.v===fview);
-  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf'];
+  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb'];rQuad(S);
   if(!S.length){for(const i of ids)$(i).innerHTML='';$('vd').textContent=n?'Nenhum concurso neste período.':'';$('rlo').textContent=$('rhi').textContent='';return}
   // frequência e atraso
   const f=Array(61).fill(0),last=Array(61).fill(-1);S.forEach((x,i)=>x.d.forEach(d=>{f[d]++;last[d]=i}));
