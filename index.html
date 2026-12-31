@@ -195,6 +195,13 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;paddin
 <h3 style="margin-top:18px">Jogos do bolão mais parecidos com os do público</h3><div id="popg" class="muted"></div></div>
 <div class="card" id="ratcard"><h3>Quanto este fechamento teria pago desde 2020</h3><p class="muted">Os jogos do bolão aberto conferidos com os <span id="ratn">879</span> concursos de 2020 até hoje, usando o prêmio que a Caixa pagou de verdade em cada faixa e o preço da aposta de cada época (R$ 4,50, R$ 5,00 e R$ 6,00).</p>
 <div class="kp qk" id="ratk"></div><p class="verd" id="ratv"></p><div class="scroll" style="margin-top:12px"><table class="qt" id="ratt"></table></div><div id="ratb" class="muted" style="margin-top:12px"></div></div>
+<div class="card" id="fmtcard"><h3>Formatos de bolão comparados</h3><p class="muted">Mesmo orçamento aproximado (cerca de R$ 1.000). As chances por sorteio foram calculadas com 400 mil sorteios simulados; a coluna "desde 2020" é quanto cada formato teria devolvido de verdade, com os prêmios pagos pela Caixa, usando as dezenas do Bolão Mega Bilionária.</p>
+<div class="scroll"><table class="qt" id="fmtt"></table></div>
+<p class="verd" id="fmtv"></p></div>
+<div class="card" id="esccard"><h3>Como escolher as 25 dezenas</h3><p class="muted">Testei 3.000 conjuntos de 25 dezenas sorteados ao acaso em todos os 3.099 concursos.</p>
+<div class="kp qk" id="esck"></div><p class="verd" id="escv"></p>
+<h3 style="margin-top:18px">Sugestão: 25 dezenas pouco marcadas pelo público</h3><p class="muted">Só 8 dezenas de 01 a 31, 13 ímpares e 12 pares, poucas sequências. A chance de ganhar é a mesma de qualquer outro conjunto; o que muda é que, se acertarem, o prêmio deve ser dividido com menos gente. Para usar, crie um bolão novo e digite as dezenas nesta ordem (a ordem define os 175 jogos do fechamento).</p>
+<div class="balls" id="escs" style="display:flex;flex-wrap:wrap;gap:6px"></div><div class="row" style="margin-top:12px"><button class="btn" id="escc" type="button">Copiar dezenas</button><span id="escm" class="muted" aria-live="polite"></span></div></div>
 <div class="card"><h3 id="fch">O fechamento deste bolão no histórico</h3><div class="kp" id="fk"></div><p class="muted" style="margin-top:14px">Quantas das 6 sorteadas caíram nas 25 dezenas (barra = concursos reais; traço = o esperado por puro acaso):</p><div class="hist" id="fh"></div></div>
 <div class="pf" id="pf"></div>
 </div></section>
@@ -423,13 +430,26 @@ function rRat(){if(!$('ratk'))return;const b=bo(),gs=games(b||{});if(!RAT||!H.le
   $('ratt').innerHTML='<thead><tr><th>Ano</th><th class="n">Gasto</th><th class="n">Recebido</th><th class="n">Quadras</th><th class="n">Quinas</th></tr></thead><tbody>'+Object.keys(yr).sort().map(y=>`<tr><td>${y}</td><td class="n">${brl(yr[y][0])}</td><td class="n">${brl(yr[y][1])}</td><td class="n">${yr[y][2]}</td><td class="n">${yr[y][3]}</td></tr>`).join('')+'</tbody>';
   $('ratb').innerHTML=best.length?'<b>Melhores concursos:</b><br>'+best.slice(-8).map(esc).join('<br>'):'Nenhuma quina ou sena no período; só quadras.';
 }
+
+const FMT=[['Atual: 25 dezenas, quadra garantida',175,1050,20,930,286079,7,true],['20 dezenas, quadra garantida',90,540,32,1709,556265,12],['16 dezenas, quina garantida',281,1686,27,629,178163,18],['2 apostas de 9 dezenas',168,1008,147,3478,297999,10],['1 aposta de 10 dezenas',210,1260,184,3540,238399,9],['175 jogos soltos, sem fechamento',175,1050,14,901,286079,20]];
+const SUG25=[44,53,50,51,59,20,37,26,48,8,55,40,31,60,11,35,39,46,29,34,22,57,38,15,41];
+let fmtDone=false;
+function rFmt(){if(!fmtDone){fmtDone=true;
+  $('fmtt').innerHTML='<thead><tr><th>Formato</th><th class="n">Apostas</th><th class="n">Custo</th><th class="n">Quadra ou mais</th><th class="n">Quina ou mais</th><th class="n">Sena</th><th class="n">Devolveu desde 2020</th></tr></thead><tbody>'+FMT.map(([n,j,c,q4,q5,q6,r,me])=>`<tr class="${me?'mine':''}"><td>${n}</td><td class="n">${j}</td><td class="n">${brl(c)}</td><td class="n">1 em ${q4}</td><td class="n">1 em ${q5.toLocaleString('pt-BR')}</td><td class="n">1 em ${q6.toLocaleString('pt-BR')}</td><td class="n">${r}%</td></tr>`).join('')+'</tbody>';
+  $('fmtv').innerHTML='<b>A chance de sena só depende de quantas apostas vocês pagam</b>: 175 apostas dão 1 em 286.079, com ou sem fechamento. O fechamento não aumenta o prêmio médio; ele <b>concentra</b> os acertos: quando as 6 caem nas 25, a quadra é garantida e costumam vir várias de uma vez. Jogos soltos dão quadra com mais frequência (1 em 14 sorteios), mas uma de cada vez. As apostas de 9 ou 10 dezenas são as que mais concentram: raramente premiam, mas quando premiam pagam quinas e quadras juntas. A diferença no "devolveu desde 2020" é sorte; na média, todos devolvem cerca de 20%.';
+  $('esck').innerHTML=[['11,0','vezes, em média, as 6 sorteadas caíram dentro das 25 (o acaso dá 11,0)'],['0,03','correlação com equilibrar pares e ímpares'],['−0,03','correlação com equilibrar os quadrantes'],['−0,04','correlação com a quantidade de dezenas de 01 a 31']].map(([v,t])=>`<div class="k"><b>${v}</b><span>${t}</span></div>`).join('');
+  $('escv').innerHTML='<b>Nenhuma regra de escolha muda a chance.</b> Conjuntos equilibrados e desequilibrados pegaram as 6 sorteadas a mesma quantidade de vezes (correlações perto de zero). O único critério que muda o dinheiro é o do estudo de jogos populares: <b>menos dezenas de 01 a 31 e menos dezenas "queridas"</b> (03, 05, 13, 17, 07…) para dividir menos o prêmio.';
+  $('escs').innerHTML=SUG25.map(d=>`<span class="b" style="display:inline-grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#209869;color:#fff;font:700 17px 'Barlow Condensed',sans-serif">${pad(d)}</span>`).join('');
+  $('escc').addEventListener('click',async()=>{const t=SUG25.map(pad).join(' ');try{await navigator.clipboard.writeText(t);$('escm').textContent='Copiado: '+t}catch(e){$('escm').textContent=t}});}
+  const b=bo(),gs=games(b||{});const el=$('escm');if(gs.length&&!el.textContent){const av=gs.reduce((s,g)=>s+popM(g),0)/gs.length,sg=W.map(g=>g.map(i=>SUG25[i])),as=sg.reduce((s,g)=>s+popM(g),0)/sg.length;el.textContent=`Divisão média esperada: bolão aberto ${nf(av)}×, sugestão ${nf(as)}× (${pct(1-as/av)} menos ganhadores para dividir).`}
+}
 function rEstudo(){
   const n=H.length;
   $('hs').textContent=n?`${n.toLocaleString('pt-BR')} concursos no histórico, do ${H[0].c} ao ${H.at(-1).c} (${H.filter(x=>x.v).length} da Mega da Virada).`:hLoaded?'Nenhum histórico ainda. Importe os resultados da Caixa para liberar as análises.':'Carregando histórico…';
   if(!n&&hLoaded&&!$('imp').dataset.o){$('imp').open=true;$('imp').dataset.o=1}
   for(const x of $('per').children)x.classList.toggle('on',x.dataset.p===per);
   for(const x of $('fv').children)x.classList.toggle('on',x.dataset.v===fview);
-  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb','pk2','pv','ptb','pb'];rQuad(S);rPar(S);rPop();rRat();
+  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb','pk2','pv','ptb','pb'];rQuad(S);rPar(S);rPop();rRat();rFmt();
   if(!S.length){for(const i of ids)$(i).innerHTML='';$('vd').textContent=n?'Nenhum concurso neste período.':'';$('rlo').textContent=$('rhi').textContent='';return}
   // frequência e atraso
   const f=Array(61).fill(0),last=Array(61).fill(-1);S.forEach((x,i)=>x.d.forEach(d=>{f[d]++;last[d]=i}));
