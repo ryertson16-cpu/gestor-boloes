@@ -188,6 +188,13 @@ textarea{width:100%;min-height:110px;font:14px/1.4 ui-monospace,monospace;paddin
 <div class="card" id="pcard"><h3>Pares e ímpares</h3><p class="muted">Quantas das 6 sorteadas são ímpares (e quantas são pares) em cada concurso, comparado com a conta de probabilidade. Entre 1 e 60 há 30 pares e 30 ímpares.</p>
 <div class="kp qk" id="pk2"></div><p class="verd" id="pv"></p>
 <div class="scroll" style="margin-top:12px"><table class="qt" id="ptb"></table></div><p class="muted" id="pb" style="margin-top:12px"></p></div>
+<div class="card" id="popcard"><h3>Jogos populares: com quantos o prêmio seria dividido</h3><p class="muted">Medido com os ganhadores da quadra de 3.069 concursos (dados da Caixa até o 3099): quando as sorteadas são dezenas que o público marca muito, sai mais gente premiada e o prêmio é mais dividido. "1,00" é um concurso típico; "1,50" quer dizer 50% mais ganhadores.</p>
+<div class="kp qk" id="popk"></div><p class="verd" id="popv"></p>
+<h3 style="margin-top:18px">Quantas sorteadas eram "de data" (01 a 31)</h3><div class="scroll"><table class="qt" id="popt"></table></div>
+<h3 style="margin-top:18px">Dezenas mais e menos marcadas pelo público</h3><p id="popn" class="muted"></p>
+<h3 style="margin-top:18px">Jogos do bolão mais parecidos com os do público</h3><div id="popg" class="muted"></div></div>
+<div class="card" id="ratcard"><h3>Quanto este fechamento teria pago desde 2020</h3><p class="muted">Os jogos do bolão aberto conferidos com os <span id="ratn">879</span> concursos de 2020 até hoje, usando o prêmio que a Caixa pagou de verdade em cada faixa e o preço da aposta de cada época (R$ 4,50, R$ 5,00 e R$ 6,00).</p>
+<div class="kp qk" id="ratk"></div><p class="verd" id="ratv"></p><div class="scroll" style="margin-top:12px"><table class="qt" id="ratt"></table></div><div id="ratb" class="muted" style="margin-top:12px"></div></div>
 <div class="card"><h3 id="fch">O fechamento deste bolão no histórico</h3><div class="kp" id="fk"></div><p class="muted" style="margin-top:14px">Quantas das 6 sorteadas caíram nas 25 dezenas (barra = concursos reais; traço = o esperado por puro acaso):</p><div class="hist" id="fh"></div></div>
 <div class="pf" id="pf"></div>
 </div></section>
@@ -386,13 +393,43 @@ function rPar(S){if(!S.length)return;const b=bo(),dz=(b&&Array.isArray(b.dezenas
   $('ptb').innerHTML=`<thead><tr><th>Ímpares × pares</th><th class="n">Concursos</th><th class="n">Esperado</th><th class="n">Chance</th><th style="width:30%"></th>${gs.length?'<th class="n">Jogos do bolão</th>':''}</tr></thead><tbody>`+[3,2,4,1,5,0,6].map(k=>`<tr><td>${k} × ${6-k}</td><td class="n">${o[k].toLocaleString('pt-BR')}</td><td class="n">${nf(th(k)*n,0)}</td><td class="n">${pct(th(k))}</td><td><div class="qbar" style="width:${o[k]/mx*100}%"></div></td>${gs.length?`<td class="n">${g[k]}</td>`:''}</tr>`).join('')+'</tbody>';
   $('pb').textContent=`Jogos só de pares ou só de ímpares saíram ${o[0]+o[6]} vez(es) em ${n.toLocaleString('pt-BR')} concursos. A mistura de pares e ímpares não muda a chance de um jogo acertar: todas as combinações têm a mesma chance. Ela serve para evitar jogos que muita gente faz e conferir se o bolão está equilibrado.`+(gs.length?` Dos ${gs.length} jogos deste bolão, ${g[2]+g[3]+g[4]} têm 2, 3 ou 4 ímpares.`:'');
 }
+
+const POPB=[-0.5003,0.1151,0.0971,-0.0614,-0.044,0.0428],POPN=[1.016,1.077,1.265,1.096,1.263,1.105,1.193,1.076,1.125,1.127,1.044,1.134,1.211,1.025,1.004,1.032,1.201,1.065,1.092,0.959,1.031,1.057,1.114,1.091,1.06,0.961,1.109,0.973,0.997,0.859,0.882,0.999,1.133,0.957,0.977,1.007,0.985,0.95,0.878,0.816,0.895,0.985,0.928,0.978,1.004,0.939,0.951,0.952,0.923,0.823,0.871,0.848,0.914,0.902,0.89,0.938,0.95,0.957,0.882,0.857];
+const POP31=[[0,22,0.66],[1,215,0.72],[2,715,0.89],[3,1057,1.01],[4,738,1.11],[5,282,1.44],[6,40,1.9]];
+const popF=g=>{const s=g.slice().sort((a,b)=>a-b);let c=0;for(let i=1;i<6;i++)if(s[i]===s[i-1]+1)c++;return [1,g.filter(x=>x<=31).length,g.filter(x=>x<=12).length,c,g.filter(x=>x%5===0).length,g.filter(x=>x%2).length]};
+const popM=g=>Math.exp(popF(g).reduce((s,v,i)=>s+v*POPB[i],0));
+function rPop(){const b=bo(),gs=games(b||{});
+  $('popt').innerHTML='<thead><tr><th>Dezenas de 01 a 31</th><th class="n">Concursos</th><th class="n">Ganhadores da quadra</th><th style="width:35%"></th></tr></thead><tbody>'+POP31.map(([k,n,m])=>`<tr><td>${k} de 6</td><td class="n">${n.toLocaleString('pt-BR')}</td><td class="n">${nf(m)}×</td><td><div class="qbar" style="width:${m/1.9*100}%;background:${m>1.2?'var(--acc)':'#209869'}"></div></td></tr>`).join('')+'</tbody>';
+  const ord=POPN.map((v,i)=>[i+1,v]).sort((a,b)=>b[1]-a[1]);
+  $('popn').innerHTML=`<b>Mais marcadas:</b> ${ord.slice(0,8).map(([d,v])=>`${pad(d)} (${nf(v)}×)`).join(', ')}.<br><b>Menos marcadas:</b> ${ord.slice(-8).reverse().map(([d,v])=>`${pad(d)} (${nf(v)}×)`).join(', ')}.`;
+  $('popv').innerHTML='Quanto mais dezenas até 31 (dias do mês), mais gente acerta junto: com <b>6 dezenas de data</b>, quase o <b>dobro</b> de ganhadores; com <b>nenhuma</b>, um terço a menos. Isso <b>não muda a chance de acertar</b>; muda só o tamanho da fatia se vocês acertarem.';
+  if(!gs.length){$('popk').innerHTML='';$('popg').textContent='Cadastre as 25 dezenas para ver a avaliação dos jogos.';return}
+  const sc=gs.map(g=>({g:g.slice().sort((a,b)=>a-b),m:popM(g)})),av=sc.reduce((s,x)=>s+x.m,0)/sc.length,hi=sc.filter(x=>x.m>=1.3).length,lo=sc.filter(x=>x.m<0.85).length,dz=b.dezenas.map(Number),n31=dz.filter(x=>x<=31).length;
+  $('popk').innerHTML=[[nf(av)+'×','divisão média dos jogos do bolão (1,00 = típico)',av>1.1],[String(hi),'jogos muito populares (1,30× ou mais)',hi>20],[String(lo),'jogos pouco marcados pelo público (abaixo de 0,85×)'],[`${n31} de 25`,'dezenas do bolão entre 01 e 31 (o equilíbrio é cerca de 13)',n31>15]].map(([v,t,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${t}</span></div>`).join('');
+  sc.sort((a,b)=>b.m-a.m);$('popg').innerHTML='<table class="qt"><tbody>'+sc.slice(0,5).map(x=>`<tr><td style="font:700 16px 'Barlow Condensed',sans-serif">${x.g.map(pad).join(' ')}</td><td class="n">${nf(x.m)}×</td></tr>`).join('')+`</tbody></table><p>Os menos populares: ${sc.slice(-2).map(x=>x.g.map(pad).join(' ')+' ('+nf(x.m)+'×)').join(' e ')}. Para dividir menos o prêmio num próximo bolão, troque algumas dezenas baixas (01 a 12) por dezenas acima de 31.</p>`;
+}
+let RAT=null;fetch('rateio.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{if(!t)return;RAT=t.trim().split(';').map(l=>l.split(',').map(x=>parseInt(x,36)));rRat()}).catch(()=>{});
+function rRat(){if(!$('ratk'))return;const b=bo(),gs=games(b||{});if(!RAT||!H.length){$('ratk').innerHTML='';$('ratv').textContent='Carregando prêmios…';return}
+  $('ratn').textContent=RAT.length.toLocaleString('pt-BR');
+  if(!gs.length){$('ratk').innerHTML=$('ratt').innerHTML=$('ratb').innerHTML='';$('ratv').textContent='Cadastre as 25 dezenas para simular.';return}
+  const HM=new Map(H.map(x=>[x.c,x.d]));const T=Cn(60,6),p4=Cn(6,4)*Cn(54,2)/T,p5=6*54/T,p6=1/T;let gasto=0,ganho=0,esp=0;const q=[0,0,0],yr={},best=[],N=gs.length;
+  for(const [c,g6,r6,r5,r4,p] of RAT){const d=HM.get(c);if(!d)continue;const s=new Set(d),cost=N*p/10;let h4=0,h5=0,h6=0;for(const g of gs){const k=g.filter(x=>s.has(x)).length;if(k===4)h4++;else if(k===5)h5++;else if(k===6)h6++}
+    const pr=h4*r4+h5*r5+(h6?h6*r6*g6/(g6+h6):0);gasto+=cost;ganho+=pr;q[0]+=h4;q[1]+=h5;q[2]+=h6;esp+=N*(p4*r4+p5*r5+p6*r6*g6);
+    const y=c<=2330?'2020':c<=2440?'2021':c<=2550?'2022':c<=2670?'2023':c<=2810?'2024':c<=2955?'2025':'2026';yr[y]=yr[y]||[0,0,0,0];yr[y][0]+=cost;yr[y][1]+=pr;yr[y][2]+=h4;yr[y][3]+=h5;
+    if(h5||h6)best.push(`Concurso ${c}: ${h6?h6+' sena(s), ':''}${h5} quina(s) e ${h4} quadra(s), ${brl(pr)}`)}
+  const ret=ganho/gasto;
+  $('ratk').innerHTML=[[brl(gasto),`gasto jogando os ${N} jogos em todos os concursos`],[brl(ganho),'teria recebido em prêmios'],[pct(ret),'do dinheiro teria voltado',ret<0.5],[`${q[0]} · ${q[1]} · ${q[2]}`,'quadras · quinas · senas']].map(([v,t,al])=>`<div class="k${al?' al':''}"><b>${v}</b><span>${t}</span></div>`).join('');
+  $('ratv').innerHTML=`Em média, qualquer conjunto de ${N} jogos devolveria cerca de <b>${pct(esp/gasto)}</b> do valor nesse período (conta de probabilidade com os prêmios que a Caixa pagou em cada faixa, incluindo a sena). Este fechamento devolveu ${pct(ret)}, ${ret>esp/gasto?'acima':'abaixo'} da média por sorte, não por método. Na conta, jogar sempre é perder dinheiro; o bolão vale pela chance rara do prêmio grande, dividida entre amigos.`;
+  $('ratt').innerHTML='<thead><tr><th>Ano</th><th class="n">Gasto</th><th class="n">Recebido</th><th class="n">Quadras</th><th class="n">Quinas</th></tr></thead><tbody>'+Object.keys(yr).sort().map(y=>`<tr><td>${y}</td><td class="n">${brl(yr[y][0])}</td><td class="n">${brl(yr[y][1])}</td><td class="n">${yr[y][2]}</td><td class="n">${yr[y][3]}</td></tr>`).join('')+'</tbody>';
+  $('ratb').innerHTML=best.length?'<b>Melhores concursos:</b><br>'+best.slice(-8).map(esc).join('<br>'):'Nenhuma quina ou sena no período; só quadras.';
+}
 function rEstudo(){
   const n=H.length;
   $('hs').textContent=n?`${n.toLocaleString('pt-BR')} concursos no histórico, do ${H[0].c} ao ${H.at(-1).c} (${H.filter(x=>x.v).length} da Mega da Virada).`:hLoaded?'Nenhum histórico ainda. Importe os resultados da Caixa para liberar as análises.':'Carregando histórico…';
   if(!n&&hLoaded&&!$('imp').dataset.o){$('imp').open=true;$('imp').dataset.o=1}
   for(const x of $('per').children)x.classList.toggle('on',x.dataset.p===per);
   for(const x of $('fv').children)x.classList.toggle('on',x.dataset.v===fview);
-  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb','pk2','pv','ptb','pb'];rQuad(S);rPar(S);
+  const S=sel(),ids=['hv','vd','bt','btv','fk','fh','pf','qk','qv','qt','qb','pk2','pv','ptb','pb'];rQuad(S);rPar(S);rPop();rRat();
   if(!S.length){for(const i of ids)$(i).innerHTML='';$('vd').textContent=n?'Nenhum concurso neste período.':'';$('rlo').textContent=$('rhi').textContent='';return}
   // frequência e atraso
   const f=Array(61).fill(0),last=Array(61).fill(-1);S.forEach((x,i)=>x.d.forEach(d=>{f[d]++;last[d]=i}));
