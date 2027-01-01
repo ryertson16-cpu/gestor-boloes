@@ -63,14 +63,15 @@ input,select{min-height:44px;padding:8px 10px;border:1px solid var(--line);borde
 <style>.dz{display:grid;grid-template-columns:repeat(5,minmax(0,64px));gap:8px}.dz input{text-align:center;font:700 22px "Barlow Condensed",sans-serif;padding:4px;color:var(--gd)}.dz input.bad{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.dz input.hit{background:#209869;color:#fff}
 .two{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:24px;align-items:start}@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 .gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin-top:14px}.g{display:flex;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-family:"Barlow Condensed",sans-serif;font-size:18px}.g i{font-style:normal;color:var(--mute);width:34px;font-size:15px}.g s{text-decoration:none;color:var(--mute);margin-left:auto;font-size:15px}.g u{text-decoration:none;font-weight:800;color:var(--gd)}.g.w{border-color:#209869;box-shadow:inset 4px 0 0 #209869}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}</style>
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.jw{margin-top:14px;max-height:75vh;overflow:auto;border:1px solid var(--line);border-radius:10px}.jt{font-size:15px}.jt th{position:sticky;top:0;background:var(--paper);z-index:1;font-size:13px;color:var(--mute);font-weight:600}.jt td,.jt th{text-align:center;padding:7px 10px}.jt td.n1{color:var(--mute);font:600 15px "Barlow Condensed",sans-serif}.jt td.dd{font:500 19px "Barlow Condensed",sans-serif;letter-spacing:.5px;text-align:left}.jt td.dd u{text-decoration:none;font-weight:800;color:#fff;background:#209869;border-radius:5px;padding:0 3px}.jt td.pc{font:500 15px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.jt td.pc.z{color:var(--mute)}.jt td.pc.c{color:#209869;font-weight:800}.jt th.gp{border-left:1px solid var(--line)}.jt td.gp{border-left:1px solid var(--line)}.jt tr.w td{background:color-mix(in srgb,#209869 9%,transparent)}.jt td.ac{font:700 17px "Barlow Condensed",sans-serif}.jt td.pr{min-width:104px}.pz{display:inline-block;min-width:82px;padding:4px 10px;border-radius:999px;font:800 15px "Barlow Condensed",sans-serif;letter-spacing:1px;text-transform:uppercase;color:#fff}.pz.q4{background:#209869}.pz.q5{background:#f28c28}.pz.q6{background:#c0262d}.pzi{height:34px;width:auto;display:block;margin:0 auto}</style>
 <section id="v-jogos" hidden>
 <div class="two"><div class="card"><h3>As 25 dezenas</h3><div class="dz" id="dz"></div>
 <div class="row" style="margin-top:12px"><button class="btn" id="sug" type="button">Sugerir 25 dezenas</button><button class="btn p" id="sdz" type="button">Salvar dezenas</button></div><p class="muted" id="dzm"></p></div>
 <div class="card"><h3>Como funciona o fechamento</h3><p>Os 175 jogos de 6 dezenas são montados a partir das 25 dezenas, sempre na mesma estrutura da sua planilha. Testei a estrutura contra todos os 177.100 sorteios possíveis dentro das 25: <b>se as 6 sorteadas estiverem entre as suas 25, o bolão garante pelo menos uma quadra</b>, e acerta a sena em 175 desses casos.</p>
 <p class="muted">Chance de as 6 sorteadas caírem nas suas 25: 1 em 283. Chance de sena do bolão: 1 em 286.079 (175 combinações de 50.063.860). Nenhuma escolha de dezenas muda esses números; “Sugerir” apenas espalha as 25 por todas as faixas do volante, para não concentrar em datas de aniversário.</p></div></div>
 <div class="row" style="margin-top:24px;justify-content:space-between"><h2 style="margin:0">Os 175 jogos</h2><div class="row"><label class="row muted"><input type="checkbox" id="opr" style="width:22px;min-height:0;accent-color:#209869"> Só premiados</label><button class="btn" id="cpy" type="button">Copiar jogos</button><button class="btn" id="dl" type="button" hidden>Baixar CSV</button></div></div>
-<p class="muted" id="cpm" aria-live="polite"></p><div class="gl" id="gl"></div>
+<p class="muted" id="cpm" aria-live="polite"></p><div class="scroll jw"><table class="jt" id="gl"></table></div><p class="muted" id="jnt"></p>
 </section>
 
 <style>.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px}.balls{display:flex;flex-wrap:wrap;gap:6px}.b{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#209869;color:#fff;font:700 20px "Barlow Condensed",sans-serif}.b.o{background:var(--ball);color:var(--gd)}
@@ -328,7 +329,15 @@ function rJogos(b){
   const r=res(b)||[];
   if(!document.activeElement?.closest('#dz'))$('dz').innerHTML=Array.from({length:25},(_,i)=>{const v=b.dezenas?.[i];return`<input inputmode="numeric" aria-label="Dezena ${i+1}" value="${v?pad(v):''}" class="${r.includes(+v)?'hit':''}">`}).join('');
   const gs=games(b);
-  $('gl').innerHTML=gs.map((g,i)=>{const h=g.filter(x=>r.includes(x)).length;if(onlyWin&&h<4)return'';return`<div class="g${h>=4?' w':''}"><i>${pad(i+1)}</i>${g.map(x=>r.includes(x)?`<u>${pad(x)}</u>`:pad(x)).join(' ')}${r.length?`<s>${h}</s>`:''}</div>`}).join('')||'<p class="muted">Nenhum jogo premiado.</p>';
+  const kD=r.length,N=60-kD,m=6-kD,CB=(n,k)=>{if(k<0||k>n)return 0;let v=1;for(let j=1;j<=k;j++)v=v*(n-k+j)/j;return v},tot=CB(N,m);
+  const pH=(h,f)=>{const u=6-h,j=f-h;return tot?CB(u,j)*CB(N-u,m-j)/tot:0};
+  const fp=p=>p<=0?'0%':p>=1?'100%':(p*100).toLocaleString('pt-BR',{maximumSignificantDigits:3,maximumFractionDigits:8})+'%';
+  const NM={4:'Quadra',5:'Quina',6:'Sena'},badge=h=>h>=4?`<img class="pzi" src="img/${NM[h].toLowerCase()}.png" alt="${NM[h]}" onerror="this.outerHTML='<span class=&quot;pz q${h}&quot;>${NM[h]}</span>'">`:'';
+  const rows=gs.map((g,i)=>{const h=g.filter(x=>r.includes(x)).length;if(onlyWin&&h<4)return'';const done=kD===6;
+    const cell=f=>{const p=pH(h,f);return`<td class="pc${p<=0?' z':''}${p>=1?' c':''}${f===4?' gp':''}">${fp(p)}</td>`};
+    return`<tr class="${h>=4&&done?'w':''}"><td class="n1">${pad(i+1)}</td><td class="dd">${g.map(x=>r.includes(x)?`<u>${pad(x)}</u>`:pad(x)).join(' ')}</td>${cell(4)}${cell(5)}${cell(6)}<td class="ac gp">${kD?h:'—'}</td><td class="pr">${done?badge(h):''}</td></tr>`}).join('');
+  $('gl').innerHTML=`<thead><tr><th>Jogo</th><th style="text-align:left">Dezenas</th><th class="gp">Quadra</th><th>Quina</th><th>Sena</th><th class="gp">Acertos</th><th>Prêmio</th></tr></thead><tbody>${rows||'<tr><td colspan="7" class="muted">Nenhum jogo premiado.</td></tr>'}</tbody>`;
+  $('jnt').textContent=kD===0?'Chance de cada jogo antes do sorteio: quadra 0,0429% (1 em 2.332), quina 0,000647% (1 em 154.518), sena 0,000002% (1 em 50.063.860). É igual para todos os jogos.':kD<6?`Com ${kD} dezena(s) sorteada(s), as chances de cada jogo são recalculadas para as ${m} que ainda faltam sair.`:'Sorteio completo: a coluna Prêmio mostra os jogos premiados.';
 }
 function rRes(b){
   const r=res(b),t=tally(b);
