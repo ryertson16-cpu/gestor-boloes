@@ -101,13 +101,14 @@ pre.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:
 <style>.sx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}@media(max-width:760px){.sx{grid-template-columns:minmax(0,1fr)}}
 .sb{display:grid;grid-template-columns:repeat(6,minmax(0,76px));gap:10px;margin:14px 0}.sb input{aspect-ratio:1;border-radius:50%;text-align:center;font:800 clamp(22px,4vw,32px) "Barlow Condensed",sans-serif;padding:0;min-height:0;border:2px dashed var(--line);background:var(--paper);color:var(--gd)}.sb input.in{background:#209869;color:#fff;border:2px solid #209869}.sb input.out{border:2px solid var(--mute);color:var(--ink)}.sb input.bad{border:2px solid var(--acc)}
 .mini{display:grid;grid-template-columns:repeat(5,minmax(0,60px));gap:6px}.mini span{aspect-ratio:1.2;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line);font:700 20px "Barlow Condensed",sans-serif;color:var(--gd);transition:background .3s}.mini span.h{background:#209869;color:#fff;border-color:#209869}
-.tops{display:grid;gap:4px;margin-top:8px}</style>
+.tops{display:grid;gap:4px;margin-top:8px}.cmp{grid-column:1/-1}.cmpc{display:flex;flex-wrap:wrap;gap:8px 18px;margin:8px 0 14px}.cmpc label{display:flex;align-items:center;gap:8px;font-weight:600;min-height:40px}.cmpc input{width:22px;height:22px}.cmpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.cmpb{border:1px solid var(--line);border-radius:12px;padding:14px}.cmpb h4{margin:0 0 4px;font-size:18px}.cmpb .mini{grid-template-columns:repeat(5,minmax(0,1fr))}.cmpb .mini span{font-size:17px}.cmpw{color:var(--acc);font-size:14px}</style>
 <section id="v-sorteio" hidden><div class="sx">
 <div class="card"><h3>Dezenas sorteadas</h3><p class="muted">Digite cada dezena assim que ela sair, na ordem do sorteio. Ela é salva na hora; se estiver entre as 25 do bolão, fica verde aqui e na aba Dezenas e jogos.</p>
 <label class="row" style="font-weight:600">Concurso nº <input id="sC" type="number" style="width:150px"></label>
 <div class="sb" id="sb"><input inputmode="numeric" maxlength="2" aria-label="1ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="2ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="3ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="4ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="5ª dezena sorteada"><input inputmode="numeric" maxlength="2" aria-label="6ª dezena sorteada"></div>
 <div class="row"><button class="btn" id="sL" type="button">Limpar sorteio</button><span id="sm" class="muted" aria-live="polite"></span></div></div>
 <div class="card"><h3>As 25 do bolão</h3><div class="mini" id="mini"></div><div id="ss" style="margin-top:14px"></div></div>
+<div class="card cmp"><h3>Conferir os grupos ao mesmo tempo</h3><p class="muted">Marque os bolões que participam deste sorteio. As dezenas que você digitar acima serão lançadas em todos os marcados, mas cada bolão confere só os próprios 175 jogos e guarda o próprio resultado: nada se mistura.</p><div class="cmpc" id="cmpc"></div><div class="cmpg" id="cmpg"></div></div>
 </div></section>
 
 <section id="v-resultado" hidden><div class="res">
@@ -312,7 +313,7 @@ function render(){
   $('nb').hidden=!edit||!db;
   for(const el of document.querySelectorAll('#cf input,#cf button,#dz input,#sug,#sdz,#sb input,#sC,#sL'))el.disabled=!edit||!cur;
   rEstudo();const b=bo();if(!b){$('kp').innerHTML='<p>Nenhum bolão ainda.</p>';$('gl').innerHTML='';return}
-  rResumo(b);rJogos(b);rSorteio(b);rLista(b);rRes(b);rCotas(b);rCompr(b);
+  rResumo(b);rJogos(b);rSorteio(b);rCmp();rLista(b);rRes(b);rCotas(b);rCompr(b);
 }
 function cstats(b){const cs=cotistas(),sold=cs.reduce((s,[,c])=>s+(+c.cotas||0),0),paid=cs.filter(([,c])=>c.pago).reduce((s,[,c])=>s+(+c.cotas||0),0),cap=(+b.cotas||0)-(b.adminGratis?1:0);return{cs,sold,paid,pend:sold-paid,cap,free:cap-sold,pessoas:cs.length,pagantes:cs.filter(([,c])=>c.pago).length}}
 function rResumo(b){
@@ -545,6 +546,18 @@ $('cpy').addEventListener('click',()=>{const b=bo();if(!b)return;navigator.clipb
 $('dl').addEventListener('click',async()=>{const b=bo();if(!b||!dl)return;const csv='jogo;d1;d2;d3;d4;d5;d6\n'+games(b).map((g,i)=>[i+1,...g].join(';')).join('\n');try{await dl.save({filename:`${String(b.nome).replace(/[^\p{L}\d _-]/gu,'')} jogos.csv`,data:csv});$('cpm').textContent='Arquivo enviado para download.'}catch(e){$('cpm').textContent='Download não concluído.'}});
 async function addHist(c,d){if(!(db&&hLoaded&&c>0&&d.length===6))return;const sd=d.slice().sort((a,b)=>a-b);if(H.some(x=>x.c===c&&x.d.join()===sd.join()))return;
   const old=H.find(x=>x.c===c);try{await db.doc('historico/megasena').set({txt:encodeH(mergeH(H,[{c,d:sd,v:old?old.v:(now.getMonth()===11&&now.getDate()===31)}])),atualizado:new Date().toLocaleDateString('pt-BR')});$('sm').textContent=`Concurso ${c} completo e adicionado ao histórico.`}catch(err){$('sm').textContent='Sorteio salvo, mas não entrou no histórico.'}}
+let CMP=null;try{CMP=JSON.parse(localStorage.getItem('bolaoComparar')||'null')}catch(e){}
+const has25=b=>Array.isArray(b?.dezenas)&&b.dezenas.length===25;
+function cmpIds(){const ids=Object.keys(B).filter(i=>has25(B[i]));const sel=Array.isArray(CMP)?CMP.filter(i=>B[i]):ids;const out=sel.filter(i=>has25(B[i]));if(cur&&has25(B[cur])&&!out.includes(cur))out.push(cur);return out.sort((x,y)=>String(B[x].nome).localeCompare(String(B[y].nome)))}
+function rCmp(){const all=Object.keys(B).filter(i=>has25(B[i])).sort((a,c)=>String(B[a].nome).localeCompare(String(B[c].nome))),on=cmpIds(),r0=res(bo())||[],c0=bo()?.concurso||'';
+  if(!document.activeElement?.closest('#cmpc'))$('cmpc').innerHTML=all.length?all.map(i=>`<label><input type="checkbox" data-id="${esc(i)}"${on.includes(i)?' checked':''}${i===cur?' disabled':''}>${esc(B[i].nome)}${i===cur?' <span class="muted">(aberto)</span>':''}</label>`).join(''):'<p class="muted">Nenhum bolão com as 25 dezenas.</p>';
+  $('cmpg').innerHTML=on.map(i=>{const b=B[i],dz=b.dezenas.map(Number),r=res(b)||[],t=tally(b),inn=r.filter(x=>dz.includes(x)).length;
+    const diff=i!==cur&&(JSON.stringify(r)!==JSON.stringify(r0)||String(b.concurso||'')!==String(c0));
+    const gs=games(b).map((g,k)=>({k,g,h:g.filter(x=>r.includes(x)).length})),mx=Math.max(0,...gs.map(x=>x.h)),top=r.length?gs.filter(x=>x.h>=Math.max(3,mx)).slice(0,5):[];
+    return`<div class="cmpb"><h4>${esc(b.nome)}</h4><p class="muted" style="margin:0 0 10px">Concurso ${esc(b.concurso||'—')}${diff?' · <span class="cmpw">tem outro sorteio salvo; será trocado quando você digitar</span>':''}</p><div class="mini">${dz.map(x=>`<span class="${r.includes(x)?'h':''}">${pad(x)}</span>`).join('')}</div>${r.length?`<p style="margin:12px 0 4px"><b>${inn} de ${r.length}</b> nas 25 · melhor jogo: <b>${mx} acerto(s)</b></p><p class="num" style="font-size:19px;margin:0">${t[6]} sena · ${t[5]} quina · ${t[4]} quadra · ${t[3]} terno</p>${top.length?`<div class="tops">${top.map(x=>`<div class="g w"><i>${pad(x.k+1)}</i>${x.g.map(d=>r.includes(d)?`<u>${pad(d)}</u>`:pad(d)).join(' ')}<s>${x.h}</s></div>`).join('')}</div>`:''}`:'<p class="muted" style="margin-top:12px">Nenhuma dezena lançada.</p>'}</div>`}).join('');
+  for(const el of document.querySelectorAll('#cmpc input'))if(el.dataset.id!==cur)el.disabled=!edit;}
+$('cmpc').addEventListener('change',e=>{const el=e.target;if(!el.dataset.id)return;const on=cmpIds().filter(i=>i!==el.dataset.id);if(el.checked)on.push(el.dataset.id);CMP=on;try{localStorage.setItem('bolaoComparar',JSON.stringify(on))}catch(x){}rCmp()});
+async function saveAll(data){const ids=cmpIds();let ok=true;for(const i of ids){const p=await save('boloes/'+i,data);ok=ok&&p}if(ids.length>1)msg(ok?`Salvo em ${ids.length} bolões, cada um com os próprios jogos.`:'Algum bolão não foi salvo. Tente de novo.');return ok}
 function rSorteio(b){
   const r=res(b)||[],dz=(b.dezenas||[]).map(Number),els=[...$('sb').children];
   if(!document.activeElement?.closest('#sb')){els.forEach((el,i)=>{el.value=r[i]?pad(r[i]):'';el.className=r[i]?(dz.includes(r[i])?'in':'out'):''})}
@@ -559,13 +572,13 @@ async function saveSorteio(){if(!cur)return;const els=[...$('sb').children],vals
   els.forEach(el=>{const t=el.value.trim();el.classList.remove('bad');if(!t)return;const v=parseInt(t,10);if(!(v>=1&&v<=60)||seen.has(v)){el.classList.add('bad');bad=true;return}seen.add(v);vals.push(v)});
   if(bad){$('sm').textContent='Dezena inválida ou repetida (use de 01 a 60).';return}
   {const dz=(bo()?.dezenas||[]).map(Number);els.forEach(el=>{if(el.classList.contains('bad'))return;const v=parseInt(el.value,10);el.className=v?(dz.includes(v)?'in':'out'):'';if(v)el.value=String(v).padStart(2,'0')})}
-  const b=bo(),same=JSON.stringify(vals)===JSON.stringify(res(b)||[])&&$('sC').value.trim()===(b.concurso||'');if(same)return;
-  const ok=await save('boloes/'+cur,{resultado:vals,concurso:$('sC').value.trim()});if(ok){$('sm').textContent=vals.length?`${vals.length} de 6 dezenas lançadas.`:'';addHist(parseInt($('sC').value,10),vals)}}
+  const cc=$('sC').value.trim(),same=cmpIds().every(i=>JSON.stringify(vals)===JSON.stringify(res(B[i])||[])&&cc===String(B[i].concurso||''));if(same)return;
+  const ok=await saveAll({resultado:vals,concurso:cc});if(ok){$('sm').textContent=vals.length?`${vals.length} de 6 dezenas lançadas.`:'';addHist(parseInt($('sC').value,10),vals)}}
 $('sb').addEventListener('input',e=>{const el=e.target;el.value=el.value.replace(/\D/g,'').slice(0,2);if(el.value.length===2&&el.nextElementSibling)el.nextElementSibling.focus()});
 $('sb').addEventListener('change',saveSorteio);$('sC').addEventListener('change',saveSorteio);
 $('sb').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}});
 let clrArm=false;$('sL').addEventListener('click',async()=>{if(!clrArm){clrArm=true;$('sL').textContent='Confirmar limpeza?';setTimeout(()=>{clrArm=false;$('sL').textContent='Limpar sorteio'},4000);return}
-  clrArm=false;$('sL').textContent='Limpar sorteio';[...$('sb').children].forEach(el=>{el.value='';el.className=''});$('sC').value='';if(await save('boloes/'+cur,{resultado:[],concurso:''}))$('sm').textContent='Sorteio limpo.'});
+  clrArm=false;$('sL').textContent='Limpar sorteio';[...$('sb').children].forEach(el=>{el.value='';el.className=''});$('sC').value='';if(await saveAll({resultado:[],concurso:''}))$('sm').textContent='Sorteio limpo.'});
 $('rt').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;save('boloes/'+cur,{premios:{[k]:Math.max(0,+e.target.value||0)}})});
 $('pt').addEventListener('click',e=>{const bt=e.target.closest('button[data-a="pg"]');if(!bt||!edit)return;const id=bt.closest('tr').dataset.id,c=L[id];if(!c)return;saveC(id,c.pago?{pago:false,pagoEm:null}:{pago:true,pagoEm:Date.now()})});
 $('nb').addEventListener('click',()=>{if(!db)return;const b=bo();$('nbN').value='';$('nbD').checked=$('nbA').checked=$('nbC').checked=!!b;$('nbd').classList.add('on');$('nbN').focus()});
