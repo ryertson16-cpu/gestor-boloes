@@ -148,6 +148,7 @@ pre.msg{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border:
 #rep *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
 #rep .j{white-space:nowrap;align-items:center}#rep .j i{flex:none}#rep .jg2 .j b,#rep .pm b{display:inline-block;line-height:1.25;flex:none}#rep .j>*{flex-shrink:0}#rep .j{flex-wrap:nowrap}
 @media screen and (max-width:700px){#rep:not(.cap){padding:16px 12px;margin:8px}#rep:not(.cap) .jg,#rep:not(.cap) .jg2{grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:4px 10px;font-size:13px}#rep:not(.cap) .j{display:block}#rep:not(.cap) .j i{margin-right:6px}#rep:not(.cap) .j em{float:right}#rep:not(.cap) .j{padding:4px 6px;border-bottom:1px solid #eef3ef}#rep:not(.cap) .pm>div{flex-wrap:wrap;font-size:13px}#rep:not(.cap) .rg{grid-template-columns:1fr}#rep:not(.cap) .bx{grid-template-columns:1fr}#rep:not(.cap) .ph{height:auto;aspect-ratio:3/4}}
+#rep .cr{margin:6px auto 0;display:inline-block;padding:4px 14px;border-radius:999px;background:#eaf6ed;color:#08461a;font-size:11pt}#rep .crf{margin-top:22px;padding-top:10px;border-top:2px solid #08461a;text-align:center;color:#08461a;font-size:11pt}
 #rep.cap{width:703px;max-width:none;margin:0;padding:0;border-radius:0;box-shadow:none}#rpv.busy{pointer-events:none}
 #rep .bl.o{background:#fff;color:#08461a;border:2px solid #08461a}#rep .bbig{width:44px;height:44px;font-size:17pt}#rep .hd{font:800 22pt "Barlow Condensed",sans-serif;color:#08461a;margin:12px 0 4px}#rep .pz{font-size:11pt;min-width:74px;padding:3px 10px}
 #rep .jg2{display:grid;grid-template-columns:repeat(3,1fr);gap:2px 8px;font:8.6pt ui-monospace,"DejaVu Sans Mono",monospace}#rep .jg2 .j b{background:#08461a;color:#fff;border-radius:3px;padding:0 2px;font-weight:700}#rep .jg2 .j.w{background:#fff3d6}#rep .jg2 .j.w em{font-weight:800;color:#08461a}
@@ -701,7 +702,7 @@ $('cpR').addEventListener('click',async()=>{const b=bo();if(!b)return;cpMsg('Mon
   const jog=s.gs.map((g,i)=>{const c=s.conf.get(i+1);return`<div class="j ${c?'ok':'pe'}"><i>${String(i+1).padStart(3,'0')}</i>${g.map(pad).join(' ')}<em>${c?'✅ C'+c[0]:'⏳'}</em></div>`}).join('');
   const cards=s.cs.map(([id,c],i)=>{const js=(c.linhas||[]).filter(l=>l.ok).map(l=>l.jogo).sort((x,y)=>x-y),f=FT['comprovantes/'+id];
     return`<div class="rc"><div class="ph">${f?`<img src="${f}" alt="">`:''}<span class="wm">🔒 USO EXCLUSIVO DO BOLÃO · NÃO COMPARTILHAR</span></div><div><b>Comprovante ${i+1}</b> · ${js.length?(js.length===1?'jogo '+js[0]:'jogos '+faixas(js))+' ✅':'⚠️ sem jogos conferidos'}<br><small>${esc([c.data,c.hora].filter(Boolean).join(' · '))}${js.length?' · '+brl(js.length*(+b.preco||0)):''}</small></div></div>`}).join('');
-  $('rep').innerHTML=`<section class="pg capa"><img src="capa.jpg" alt=""><h1>${esc(b.nome||'Bolão')}</h1><div class="sub">Comprovante de entrega dos jogos</div>
+  $('rep').innerHTML=`<section class="pg capa"><img src="capa.jpg" alt=""><h1>${esc(b.nome||'Bolão')}</h1><div class="sub">Comprovante de entrega dos jogos</div><div class="cr">Desenvolvido e organizado por <b>Ryertson</b></div>
 <div class="meta">${b.concurso?`<div>🍀 Concurso <b>${esc(b.concurso)}</b></div>`:''}${b.dataSorteio?`<div>🗓️ Sorteio: <b>${esc(b.dataSorteio)}</b></div>`:''}<div>🎟️ <b>${N} jogos</b> de 6 dezenas</div><div>👥 <b>${+b.cotas||0} cotas</b></div><div>😎 ADM: <b>${esc(adm)}</b></div></div>${AV}${STT}
 <p class="ft">${b.loterica?`Apostas registradas na lotérica ${esc(b.loterica)}. `:''}Cada bilhete foi conferido número a número com os jogos do bolão.</p></section>
 ${b.anuncio?`<section class="pg"><h2>💬 Como funciona o bolão</h2><div class="an">${(b.anuncio||'').split('\n').map(bold).join('<br>')}</div></section>`:''}
@@ -711,7 +712,7 @@ ${b.anuncio?`<section class="pg"><h2>💬 Como funciona o bolão</h2><div class=
 <p>${Math.abs(dif)<0.01?'O valor arrecadado cobre exatamente o custo dos jogos.':dif>0&&dif<=1?`Diferença: ${brl(dif)} a mais no custo, coberta pelo ADM.`:dif>0?`Ainda faltam ${brl(dif)} para cobrir o custo dos jogos.`:`Sobra: ${brl(-dif)}.`}</p></section>
 <section class="pg"><h2>🔢 As 25 dezenas cercadas</h2><div>${b.dezenas.map(Number).sort((x,y)=>x-y).map(d=>`<span class="bl">${pad(d)}</span>`).join('')}</div>
 <p>Se as 6 dezenas sorteadas estiverem entre estas 25, o fechamento garante pelo menos uma quadra.</p><h2>🎟️ Os ${N} jogos</h2>${STT}<div class="jg">${jog}</div><p class="ft">✅ C<i>n</i> = jogo encontrado no comprovante <i>n</i> · ⏳ = ainda sem comprovante</p></section>
-<section><h2>🧾 Comprovantes</h2>${AV}<div class="rg">${cards||'<p>Nenhum comprovante adicionado.</p>'}</div></section>`;
+<section><h2>🧾 Comprovantes</h2>${AV}<div class="rg">${cards||'<p>Nenhum comprovante adicionado.</p>'}</div><p class="crf">Desenvolvido e organizado por <b>Ryertson</b></p></section>`;
   $('rpT').textContent='Relatório de entrega';$('rpv').classList.add('on');$('rpv').scrollTop=0;document.body.style.overflow='hidden';cpMsg(s.falt.length||s.pend?'Relatório gerado como entrega parcial: ainda faltam jogos para conferir.':'Relatório pronto.')});
 
 $('psR').addEventListener('click',()=>{const b=bo();if(!b)return;const r=res(b)||[],pm=t=>$('psm').textContent=t;
@@ -727,7 +728,7 @@ $('psR').addEventListener('click',()=>{const b=bo();if(!b)return;const r=res(b)|
   const val=c=>tot?brl(c*rat):'—';
   const rows=st.cs.map(([,c],i)=>`<tr><td>${i+1}</td><td>${esc(c.nome)}</td><td class="r">${+c.cotas||0}</td><td class="r">${val(+c.cotas||0)}</td><td>${c.pago?'✅ Apto':'⚠️ Pendente'}</td></tr>`).join('')+(b.adminGratis?`<tr class="adm"><td>${st.cs.length+1}</td><td>${esc(adm)} (ADM)</td><td class="r">1</td><td class="r">${val(1)}</td><td>✅ Apto</td></tr>`:'');
   const jog=gs.map((g,i)=>{const h=g.filter(x=>r.includes(x)).length;return`<div class="j${h>=4?' w':''}"><i>${String(i+1).padStart(3,'0')}</i>${g.map(d=>r.includes(d)?`<b>${pad(d)}</b>`:pad(d)).join(' ')}<em>${h>=4?NM[h]:h}</em></div>`}).join('');
-  $('rep').innerHTML=`<section class="pg capa"><img src="capa.jpg" alt=""><h1>${esc(b.nome||'Bolão')}</h1><div class="sub">Relatório do resultado do sorteio</div>
+  $('rep').innerHTML=`<section class="pg capa"><img src="capa.jpg" alt=""><h1>${esc(b.nome||'Bolão')}</h1><div class="sub">Relatório do resultado do sorteio</div><div class="cr">Desenvolvido e organizado por <b>Ryertson</b></div>
 <div class="meta">${b.concurso?`<div>🍀 Concurso <b>${esc(b.concurso)}</b></div>`:''}${b.dataSorteio?`<div>🗓️ Sorteio: <b>${esc(b.dataSorteio)}</b></div>`:''}<div>🎟️ <b>${N} jogos</b></div><div>👥 <b>${nc} cotas</b></div><div>😎 ADM: <b>${esc(adm)}</b></div></div>
 <h2 style="margin-top:18px">🎱 Dezenas sorteadas</h2><div>${r.slice().sort((x,y)=>x-y).map(d=>`<span class="bl bbig${dz.includes(d)?'':' o'}">${pad(d)}</span>`).join('')}</div>
 <p><b>${inn} das 6</b> dezenas sorteadas estavam entre as 25 do bolão (em verde).</p><div class="hd">${head}</div>
@@ -739,7 +740,7 @@ ${prem.length?`<h2 style="margin-top:20px">🎟️ Jogos premiados</h2><div clas
 <h2 style="margin-top:20px">👥 Rateio entre os participantes</h2><table><tr><th>Nº</th><th>Nome</th><th class="r">Cotas</th><th class="r">A receber</th><th>Situação</th></tr>${rows}</table>
 <p class="ft">O prêmio é dividido igualmente por todas as ${nc} cotas${b.adminGratis?', inclusive a do ADM':''}. Cada participante recebe o valor da cota multiplicado pela quantidade de cotas que adquiriu.</p></section>
 <section><h2>🔢 Conferência dos ${N} jogos</h2><p>Dezenas sorteadas: <b>${r.slice().sort((x,y)=>x-y).map(pad).join(' ')}</b>. Em cada jogo, as dezenas acertadas estão destacadas e o número à direita mostra quantos acertos o jogo teve.</p><div class="jg2">${jog}</div>
-<p class="ft">Relatório gerado pelo Gestor de Bolões em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. Confira o resultado oficial no site da Caixa.</p></section>`;
+<p class="ft">Relatório gerado pelo Gestor de Bolões em ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}. Confira o resultado oficial no site da Caixa.</p><p class="crf">Desenvolvido e organizado por <b>Ryertson</b></p></section>`;
   $('rpT').textContent='Relatório pós-sorteio';$('rpv').classList.add('on');$('rpv').scrollTop=0;document.body.style.overflow='hidden';pm(faltaV?'Relatório gerado; falta lançar o valor de alguma faixa.':'Relatório pronto.')});
 
 window.addEventListener('hashchange',()=>{route();if(location.hash==='#comprovantes'&&bo())rCompr(bo())});route();render();
